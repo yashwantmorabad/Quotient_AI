@@ -1,0 +1,1 @@
+"""SalesCopilot AI shared helpers."""
