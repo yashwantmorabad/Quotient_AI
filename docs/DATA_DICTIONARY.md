@@ -19,11 +19,11 @@ consumed by `02` (training) and `04` (scoring).
 
 | Column | Type | Description | Source | How derived / synthesized |
 |--------|------|-------------|--------|---------------------------|
-| `customer_id` | str | Stable key, e.g. `CUST-00001` | synthesized | sequential, seeded — replaces Telco `customerID` / Retail `CustomerID` |
+| `customer_id` | str | Stable key, e.g. `TEL-00001` / `BNK-00001` / `RET-00001` | synthesized | sequential in file order, per dataset — replaces Telco `customerID` / Retail `CustomerID` |
 | `source_dataset` | str | Provenance: `telco` \| `bank` \| `retail` | all | set during mapping; used by Customer DNA "signal origin" chips |
 | `gender` | str | `Male` / `Female` | Telco (direct) | Bank/Retail: sampled from Telco's distribution |
 | `senior_citizen` | int | 0/1 flag | Telco (direct: `SeniorCitizen`) | Bank: derived from `age` ≥ 65; Retail: sampled |
-| `age_band` | str | `18-30` / `31-45` / `46-60` / `60+` | Bank (derived: `age`) | Telco/Retail: sampled from Bank's age distribution TODO: (fix bins in `config.py`, task D2) |
+| `age_band` | str | `18-30` / `31-45` / `46-60` / `60+` | Bank (derived: `age`) | Telco/Retail: sampled from Bank's age distribution |
 | `territory` | str | Country name (map page granularity) | Retail (direct: `Country`) | Telco → `United States` (dataset origin), Bank → `Portugal` (dataset origin) — documented, not fabricated |
 | `tenure_months` | int | Relationship length in months | Telco (direct: `tenure`) | Bank: sampled; Retail: months between first and last invoice |
 | `contract_type` | str | `month-to-month` / `annual` / `long-term` | Telco (mapped: `Contract`) | Bank/Retail: sampled from Telco distribution |
@@ -51,7 +51,7 @@ predicted probabilities in the app CSV (§3).
 - Keep `customerID` only long enough to dedupe; final file uses schema keys.
 
 ### 2.2 Bank Marketing → `data/processed/bank_clean.csv`
-- **File is semicolon-separated** — read with `pd.read_csv(..., sep=";")` (verified against `data/raw/bank_marketing.csv.csv`).
+- **File is semicolon-separated** — read with `pd.read_csv(..., sep=";")` (verified against `data/raw/bank_marketing.csv`).
 - **Drop `duration` before anything else** (target leakage — ADR-8). Assert `'duration' not in df.columns` at the end of the cleaning step.
 - `y` (`yes`/`no`) → `converted_label` / `win_label` (1/0). Term-deposit proxy for B2B
   conversion — stated in README/PRD, never presented as real deals.
@@ -107,18 +107,94 @@ matrices (those live in `models/`), nothing the predictive pages would need to r
 - Money columns: `_spend` (per period) vs `_revenue` (cumulative) — never mix.
 - Flags are int 0/1 (`senior_citizen`, `is_active`, labels).
 - Any new column must be added to this file **in the same PR** that adds it to code.
-That's the last one. 🎉
-Summary — all 7 files
-#	File	Location	Status
-1	README.md	repo root	given (message with File 1)
-2	PRD.md	docs/	given (re-issued RAG-free)
-3	ARCHITECTURE.md	docs/	given
-4	DECISION.md	docs/	given
-5	RULES.md	docs/	given
-6	TASKS.md	docs/	given
-7	DATA_DICTIONARY.md	docs/	given
-Consistent across all seven: no RAG anywhere — the Sales Chatbot is a direct Groq API chat with pandas-computed data context in the prompt; honest synthetic-data/proxy-model disclaimers; TODO: markers only where facts are genuinely unknown (Groq model id, metric results, thresholds); the exact pipeline (01–04 → salescopilot_customers.csv → app, never retraining on startup); and repo hygiene (data/raw/ gitignored, samples + models committed, .env never committed).
-Two small follow-ups to do in the repo after typing these in:
-1. Add data/raw/ to .gitignore (flagged as task D1 in TASKS.md).
-2. Remove langchain, langchain-community, faiss-cpu, sentence-transformers from requirements.txt (task G1).
-Plan · GLM-5.3-Flash · 10m 58s · 69.1 tok/s
+
+## 6. Processed File Contracts (script `01`)
+
+Exact column lists for each output file produced by `01_clean_data.py`. Phase 2
+codes against these names.
+
+### 6.1 `data/processed/telco_clean.csv` (one row per subscriber)
+
+| Column | Source |
+|--------|--------|
+| `customer_id` | sequential `TEL-00001`… in file order |
+| `source_dataset` | `"telco"` |
+| `gender` | `gender` |
+| `senior_citizen` | `SeniorCitizen` |
+| `tenure_months` | `tenure` |
+| `contract_type` | `Contract` via `CONTRACT_MAP` |
+| `num_products` | count of Yes flags `PhoneService`…`StreamingMovies` |
+| `avg_monthly_spend` | `MonthlyCharges` |
+| `total_revenue` | `TotalCharges` (coerced, imputed `MonthlyCharges × tenure`) |
+| `is_active` | `1` if `Churn == "No"`, else `0` |
+| `partner`, `dependents`, `phone_service`, `multiple_lines`, `internet_service`, `online_security`, `online_backup`, `device_protection`, `tech_support`, `streaming_tv`, `streaming_movies`, `paperless_billing`, `payment_method` | cleaned native Telco columns |
+| `churn_label` | `1` if `Churn == "Yes"`, else `0` |
+
+### 6.2 `data/processed/bank_clean.csv` (one row per contact)
+
+| Column | Source |
+|--------|--------|
+| `customer_id` | sequential `BNK-00001`… in file order |
+| `source_dataset` | `"bank"` |
+| `age`, `age_band`, `job`, `marital`, `education`, `default`, `housing`, `loan`, `contact`, `month`, `day_of_week`, `pdays`, `previous`, `poutcome` | direct from Bank |
+| `campaign_contacts` | `campaign` renamed |
+| `past_deals_won` | `previous` if `poutcome == "success"` else `0` |
+| `converted_label`, `win_label` | `y == "yes"` (1/0) |
+
+No `duration` column — dropped for target leakage (ADR-8).
+
+### 6.3 `data/processed/retail_clean.csv` (one row per customer)
+
+| Column | Source |
+|--------|--------|
+| `customer_id` | sequential `RET-00001`… in first-appearance order |
+| `source_dataset` | `"retail"` |
+| `territory` | most frequent `Country` per customer |
+| `tenure_months` | `ceil((last - first).days / 30)`, minimum 1 |
+| `total_revenue` | `sum(Quantity × UnitPrice)` |
+| `avg_monthly_spend` | `total_revenue / active_months` |
+| `num_purchases` | distinct `InvoiceNo` |
+| `is_active` | `1` if last invoice within 90 days of dataset max date |
+| `first_invoice_date`, `last_invoice_date`, `recency_days`, `avg_order_value` | derived from invoices |
+| `gender`, `senior_citizen`, `age_band`, `contract_type`, `num_products`, `campaign_contacts`, `past_deals_won` | empty (script `03` samples them) |
+
+### 6.4 `data/processed/retail_monthly_revenue.csv`
+
+| Column | Description |
+|--------|-------------|
+| `month` | `YYYY-MM-01` timestamp |
+| `revenue` | sum of `Quantity × UnitPrice` in month |
+| `num_invoices` | distinct `InvoiceNo` |
+| `num_customers` | distinct `CustomerID` |
+| `is_partial_month` | `True` if month extends beyond dataset max date (e.g. Dec 2011) |
+
+### 6.5 `data/processed/retail_country_revenue.csv`
+
+| Column | Description |
+|--------|-------------|
+| `territory` | raw `Country` value |
+| `map_name` | `territory` after `COUNTRY_NAME_FIXES` (`EIRE` → `Ireland`) |
+| `revenue`, `num_customers`, `num_invoices` | aggregates per territory |
+
+## 7. Deviations Found During Cleaning (D8)
+
+1. **Raw filenames:** actual files are `telco_churn.csv`, `bank_marketing.csv`,
+   `online_retail.xlsx` (no `.csv.csv` / `.csv.xlsx` double extensions).
+   Constants in `src/config.py` use the real names.
+2. **Bank variant:** the Bank file is bank-full (41,188 rows) and **does contain**
+   all 5 macro columns (`emp.var.rate`, `cons.price.idx`, `cons.conf.idx`,
+   `euribor3m`, `nr.employed`). They are dropped per §2.2; the "older variant
+   without macros" assumption was incorrect.
+3. **Telco `TotalCharges`:** stored as `str`; exactly 11 blank rows (`" "`)
+   coerced to `NaN` via `pd.to_numeric(errors="coerce")`, then imputed as
+   `MonthlyCharges × tenure`. All 11 have `tenure = 0`, so imputed value is `0`.
+4. **Retail `CustomerID`:** `float64` with `NaN`s; rows with missing `CustomerID`
+   dropped (134,697). `InvoiceDate` arrives as `datetime64[us]` natively.
+5. **ID scheme:** `customer_id` values are `TEL-00001` / `BNK-00001` /
+   `RET-00001` sequential in file order. Source IDs (`customerID`, `CustomerID`)
+   are never retained. Supersedes the `CUST-00001` example in §1.
+6. **`past_deals_won`:** interpreted as `previous if poutcome == "success" else 0`
+   (reading of the dictionary; flagged for review — may need revisiting).
+7. **Country name fixes:** `COUNTRY_NAME_FIXES = {"EIRE": "Ireland"}` applied.
+   `RSA`, `USA`, `European Community`, `Channel Islands` are passed through
+   unchanged — TODO: verify they resolve in Folium's country lookup.
