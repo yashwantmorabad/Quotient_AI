@@ -350,15 +350,17 @@ def train_forecast() -> dict:
 
         prophet_df = pd.DataFrame({"ds": train.index, "y": train.values})
         m = Prophet(
-            yearly_seasonality=True,
+            yearly_seasonality=False,  # only ~1 year of history: unreliable
             weekly_seasonality=False,
             daily_seasonality=False,
             changepoint_prior_scale=0.05,
         )
+        np.random.seed(RANDOM_SEED)
         m.fit(prophet_df)
         engine = "prophet"
 
-        # Backtest predictions on the held-out test window.
+        # Backtest predictions on the held-out test window (honest error).
+        np.random.seed(RANDOM_SEED)
         future = m.make_future_dataframe(
             periods=horizon, freq="MS", include_history=True
         )
@@ -366,11 +368,27 @@ def train_forecast() -> dict:
         fc_test = fc.set_index("ds").loc[test.index]
         mape = _mape(test.values, fc_test["yhat"].values)
 
-        # Full forecast: history + future, for the forecast page.
-        full_future = m.make_future_dataframe(
+        # Forward forecast: refit on the full series and predict the next
+        # ``horizon`` months after the last history month, clamped so revenue
+        # never goes negative.
+        np.random.seed(RANDOM_SEED)
+        m_full = Prophet(
+            yearly_seasonality=False,
+            weekly_seasonality=False,
+            daily_seasonality=False,
+            changepoint_prior_scale=0.05,
+        )
+        np.random.seed(RANDOM_SEED)
+        m_full.fit(pd.DataFrame({"ds": series.index, "y": series.values}))
+        full_future = m_full.make_future_dataframe(
             periods=horizon, freq="MS", include_history=False
         )
-        full_fc = m.predict(full_future)
+        np.random.seed(RANDOM_SEED)
+        full_fc = m_full.predict(full_future)
+        for col in ("yhat", "yhat_lower", "yhat_upper"):
+            full_fc[col] = full_fc[col].clip(lower=0)
+        if full_fc["yhat"].isna().any() or (full_fc["yhat"] < 0).any():
+            raise ValueError("prophet produced invalid forecast values")
         forecast_df = pd.DataFrame(
             {
                 "month": full_fc["ds"],

@@ -109,8 +109,10 @@ SAMPLE_ROWS = 300
 # Number of synthetic customers to generate (DATA_DICTIONARY: 3,000-5,000).
 N_CUSTOMERS = 4000
 
-# Folium country-name fixes (only known mismatches; others flagged as TODO).
-COUNTRY_NAME_FIXES = {"EIRE": "Ireland"}
+# Folium country-name fixes applied before joining to the world GeoJSON.
+# Channel Islands, European Community, Bahrain and Singapore do not resolve in
+# the committed GeoJSON and are listed as unresolved on the map page.
+COUNTRY_NAME_FIXES = {"EIRE": "Ireland", "RSA": "South Africa", "USA": "United States of America"}
 
 # Columns the churn/lead/win models are allowed to use as inputs.
 # Labels and leakage columns are deliberately excluded (see LEAKAGE_COLUMNS).

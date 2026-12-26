@@ -33,7 +33,7 @@
   ],
   "forecast": {
     "engine": "prophet",
-    "backtest_mape": 15.235,
+    "backtest_mape": 0.3586,
     "horizon": 3
   }
 }
