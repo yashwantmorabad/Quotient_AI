@@ -201,7 +201,7 @@ def main() -> None:
     if missing:
         raise ValueError(f"churn features missing from customers: {missing}")
     Xc = c_prep.transform(customers[TELCO_FEATURES])
-    customers["churn_prob"] = c_model.predict_proba(Xc)[:, 1]
+    customers["churn_prob"] = c_model.predict_proba(Xc)[:, 1].round(6)
     cd = top_drivers(Xc, c_expl, c_feats, c_cat)
     customers["churn_top_driver_1"] = [d[0] for d in cd]
     customers["churn_top_driver_2"] = [d[1] for d in cd]
@@ -240,7 +240,7 @@ def main() -> None:
     w_model, w_prep, w_expl, w_feats = load_artifacts("win")
     w_cat = _categorical_cols(w_prep, BANK_FEATURES)
     Xw = w_prep.transform(customers[BANK_FEATURES])
-    customers["win_prob"] = w_model.predict_proba(Xw)[:, 1]
+    customers["win_prob"] = w_model.predict_proba(Xw)[:, 1].round(6)
     wd = top_drivers(Xw, w_expl, w_feats, w_cat)
     customers["win_top_driver_1"] = [d[0] for d in wd]
     customers["win_top_driver_2"] = [d[1] for d in wd]
