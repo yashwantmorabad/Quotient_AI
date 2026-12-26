@@ -1,140 +1,219 @@
-"""Shared Plotly chart builders for the SalesCopilot AI app."""
+"""Shared Plotly chart builders for the SalesCopilot AI app.
+
+All charts use one shared theme (``src.ui`` palette, light/dark aware) so the
+dashboard looks consistent across pages. Builders return figures with
+transparent backgrounds, consistent fonts, titles and hover text — no chart
+junk. Call ``apply_template`` on any ad-hoc figure.
+"""
+
+from __future__ import annotations
 
 import numpy as np
 import plotly.graph_objects as go
 
+from src import ui
 
-def gauge_probability(value: float, title: str, max_value: float = 1.0,
-                      high_threshold: float = 0.66, low_threshold: float = 0.33,
-                      suffix: str = "") -> go.Figure:
-    """Render a probability gauge with Low / Medium / High bands.
+# Template name registered with plotly (light variant; dark is built on demand).
+TEMPLATE_NAME = "salescopilot"
+
+# Semantic colors shared with the design system (dark variants applied by the
+# template background/text, not by re-coloring data series).
+GAUGE_BAR = ui.PRIMARY
+GAUGE_THRESHOLD = ui.DANGER
+DRIVER_UP = ui.SUCCESS
+DRIVER_DOWN = ui.DANGER
+
+
+def _font() -> dict:
+    return {
+        "family": '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        "color": ui.theme_var("text"),
+        "size": 12,
+    }
+
+
+def salescopilot_template(dark: bool = False) -> go.layout.Template:
+    """Shared Plotly template matching the design-system theme.
 
     Args:
-        value: Probability value.
-        title: Gauge title.
-        max_value: Maximum of the axis.
-        high_threshold: Start of the High band.
-        low_threshold: Start of the Medium band.
-        suffix: Text suffix for the value display.
+        dark: Whether to build the dark variant.
 
     Returns:
-        Plotly figure.
+        A ``go.layout.Template`` registered under ``salescopilot`` (light) or
+        ``salescopilot_dark``.
     """
-    value = float(value)
-    fig = go.Figure(go.Indicator(
-        mode="gauge+number",
-        value=value,
-        number={"suffix": suffix, "font": {"size": 24}},
-        domain={"x": [0, 1], "y": [0, 1]},
-        title={"text": title, "font": {"size": 14}},
-        gauge={
-            "shape": "angular",
-            "axis": {"range": [0, max_value]},
-            "bar": {"color": "#2e7d32"},
-            "steps": [
-                {"range": [0, low_threshold], "color": "#e8f5e9"},
-                {"range": [low_threshold, high_threshold], "color": "#fff8e1"},
-                {"range": [high_threshold, max_value], "color": "#ffcdd2"},
-            ],
-            "threshold": {
-                "line": {"color": "red", "width": 2},
-                "value": high_threshold,
-            },
-        },
-    ))
-    fig.update_layout(margin=dict(t=40, b=10, l=10, r=10), height=220)
+    theme = ui.THEMES["dark" if dark else "light"]
+    return go.layout.Template(
+        layout=go.Layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=_font(),
+            title=dict(font=dict(size=14, color=theme["text"]), x=0.02),
+            xaxis=dict(
+                showgrid=True,
+                gridcolor=theme["border"],
+                zeroline=False,
+                tickfont=dict(size=11, color=theme["muted"]),
+                title=dict(font=dict(size=12, color=theme["text"])),
+            ),
+            yaxis=dict(
+                showgrid=True,
+                gridcolor=theme["border"],
+                zeroline=False,
+                tickfont=dict(size=11, color=theme["muted"]),
+                title=dict(font=dict(size=12, color=theme["text"])),
+            ),
+            legend=dict(
+                font=dict(size=11, color=theme["text"]),
+                bgcolor="rgba(0,0,0,0)",
+                bordercolor=theme["border"],
+            ),
+            margin=dict(t=50, b=40, l=40, r=20),
+            hovermode="x unified",
+        )
+    )
+
+
+def apply_template(fig: go.Figure, dark: bool | None = None) -> go.Figure:
+    """Apply the shared theme to a figure.
+
+    Args:
+        fig: Figure to theme (mutated and returned).
+        dark: Dark variant; defaults to the current UI theme.
+
+    Returns:
+        The same figure, themed.
+    """
+    if dark is None:
+        dark = ui.get_theme() == "dark"
+    fig.update_layout(template=salescopilot_template(dark))
     return fig
+
+
+def gauge_probability(
+    value: float,
+    title: str,
+    max_value: float = 1.0,
+    high_threshold: float = 0.66,
+    low_threshold: float = 0.33,
+    suffix: str = "",
+) -> go.Figure:
+    """Render a probability gauge with Low / Medium / High bands."""
+    value = float(value)
+    dark = ui.get_theme() == "dark"
+    theme = ui.THEMES["dark" if dark else "light"]
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=value,
+            number={"suffix": suffix, "font": {"size": 24, "color": theme["text"]}},
+            domain={"x": [0, 1], "y": [0, 1]},
+            title={"text": title, "font": {"size": 13, "color": theme["text"]}},
+            gauge={
+                "shape": "angular",
+                "axis": {"range": [0, max_value], "tickcolor": theme["muted"]},
+                "bar": {"color": GAUGE_BAR},
+                "steps": [
+                    {"range": [0, low_threshold], "color": theme["success_bg"]},
+                    {
+                        "range": [low_threshold, high_threshold],
+                        "color": theme["warning_bg"],
+                    },
+                    {"range": [high_threshold, max_value], "color": theme["danger_bg"]},
+                ],
+                "threshold": {
+                    "line": {"color": GAUGE_THRESHOLD, "width": 2},
+                    "value": high_threshold,
+                },
+            },
+        )
+    )
+    fig.update_layout(margin=dict(t=40, b=10, l=10, r=10), height=220)
+    return apply_template(fig)
 
 
 def gauge_score(value: int, title: str) -> go.Figure:
-    """Render a 0-100 lead-score gauge with A/B/C bands.
-
-    Args:
-        value: Lead score (0-100).
-        title: Gauge title.
-
-    Returns:
-        Plotly figure.
-    """
+    """Render a 0-100 lead-score gauge with A/B/C bands."""
     value = int(value)
-    fig = go.Figure(go.Indicator(
-        mode="gauge+number",
-        value=value,
-        number={"suffix": "/100", "font": {"size": 24}},
-        domain={"x": [0, 1], "y": [0, 1]},
-        title={"text": title, "font": {"size": 14}},
-        gauge={
-            "shape": "angular",
-            "axis": {"range": [0, 100]},
-            "bar": {"color": "#1565c0"},
-            "steps": [
-                {"range": [0, 50], "color": "#ffcdd2"},
-                {"range": [50, 80], "color": "#fff8e1"},
-                {"range": [80, 100], "color": "#e8f5e9"},
-            ],
-            "threshold": {"line": {"color": "green", "width": 2}, "value": 80},
-        },
-    ))
+    dark = ui.get_theme() == "dark"
+    theme = ui.THEMES["dark" if dark else "light"]
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=value,
+            number={"suffix": "/100", "font": {"size": 24, "color": theme["text"]}},
+            domain={"x": [0, 1], "y": [0, 1]},
+            title={"text": title, "font": {"size": 13, "color": theme["text"]}},
+            gauge={
+                "shape": "angular",
+                "axis": {"range": [0, 100], "tickcolor": theme["muted"]},
+                "bar": {"color": ui.PRIMARY},
+                "steps": [
+                    {"range": [0, 50], "color": theme["danger_bg"]},
+                    {"range": [50, 80], "color": theme["warning_bg"]},
+                    {"range": [80, 100], "color": theme["success_bg"]},
+                ],
+                "threshold": {"line": {"color": ui.SUCCESS, "width": 2}, "value": 80},
+            },
+        )
+    )
     fig.update_layout(margin=dict(t=40, b=10, l=10, r=10), height=220)
-    return fig
+    return apply_template(fig)
 
 
 def drivers_bar(drivers: list[str], title: str = "Top drivers") -> go.Figure:
-    """Horizontal bar of top SHAP drivers.
-
-    Args:
-        drivers: Top driver labels (order = most influential first).
-        title: Chart title.
-
-    Returns:
-        Plotly figure.
-    """
+    """Horizontal bar of top SHAP drivers (most influential first)."""
     labels = list(reversed(drivers[:3]))
-    fig = go.Figure(go.Bar(
-        x=list(range(len(labels), 0, -1)),
-        y=labels,
-        orientation="h",
-        marker_color="#6a1b9a",
-        hovertemplate="%{y}<extra></extra>",
-    ))
+    dark = ui.get_theme() == "dark"
+    theme = ui.THEMES["dark" if dark else "light"]
+    fig = go.Figure(
+        go.Bar(
+            x=list(range(len(labels), 0, -1)),
+            y=labels,
+            orientation="h",
+            marker_color=ui.PRIMARY,
+            hovertemplate="%{y}<extra></extra>",
+        )
+    )
     fig.update_layout(
-        title=title,
+        title=dict(text=title, font=dict(size=13, color=theme["text"])),
         xaxis=dict(title="influence", showticklabels=False, range=[0, 4]),
         yaxis=dict(autorange="reversed"),
         margin=dict(t=40, b=30, l=10, r=10),
         height=220,
     )
-    return fig
+    return apply_template(fig)
 
 
 def empty_chart(message: str) -> go.Figure:
-    """Return an empty figure with a centred message.
-
-    Args:
-        message: Text to show.
-
-    Returns:
-        Plotly figure.
-    """
+    """Return an empty figure with a centred message."""
+    dark = ui.get_theme() == "dark"
+    theme = ui.THEMES["dark" if dark else "light"]
     fig = go.Figure()
     fig.add_annotation(
-        text=message, x=0.5, y=0.5, showarrow=False,
-        xref="paper", yref="paper",
-        font=dict(size=14, color="#666"),
+        text=message,
+        x=0.5,
+        y=0.5,
+        showarrow=False,
+        xref="paper",
+        yref="paper",
+        font=dict(size=14, color=theme["muted"]),
     )
     fig.update_layout(
-        xaxis=dict(visible=False), yaxis=dict(visible=False),
-        margin=dict(t=20, b=20, l=20, r=20), height=250,
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+        margin=dict(t=20, b=20, l=20, r=20),
+        height=250,
     )
-    return fig
+    return apply_template(fig)
 
 
 def _readable(name, categorical_cols):
     """Turn a one-hot encoded feature name into a readable driver label."""
     if name.startswith("num__"):
-        return name[len("num__"):]
+        return name[len("num__") :]
     if name.startswith("cat__"):
-        rest = name[len("cat__"):]
+        rest = name[len("cat__") :]
         for col in categorical_cols:
             prefix = col + "_"
             if rest.startswith(prefix):
@@ -143,21 +222,14 @@ def _readable(name, categorical_cols):
     return name
 
 
-def shap_waterfall(Xt_row, explainer, feature_names: list[str],
-                   categorical_cols: list[str],
-                   title: str = "SHAP waterfall") -> go.Figure:
-    """Horizontal waterfall of SHAP values for a single row.
-
-    Args:
-        Xt_row: Transformed feature matrix for one customer (1, n_features).
-        explainer: Fitted ``shap.TreeExplainer``.
-        feature_names: Encoded feature names in column order.
-        categorical_cols: Original categorical column names (for labels).
-        title: Chart title.
-
-    Returns:
-        Plotly figure: green pushes the probability up, red pushes it down.
-    """
+def shap_waterfall(
+    Xt_row,
+    explainer,
+    feature_names: list[str],
+    categorical_cols: list[str],
+    title: str = "SHAP waterfall",
+) -> go.Figure:
+    """Horizontal waterfall of SHAP values for a single row."""
     shap_values = explainer.shap_values(Xt_row)
     if isinstance(shap_values, list):
         shap_values = shap_values[1]
@@ -167,15 +239,22 @@ def shap_waterfall(Xt_row, explainer, feature_names: list[str],
     order = np.argsort(np.abs(values))
     labels = [_readable(feature_names[i], categorical_cols) for i in order]
     vals = [float(values[i]) for i in order]
-    colors = ["#2e7d32" if v > 0 else "#c62828" for v in vals]
-    fig = go.Figure(go.Bar(
-        x=vals, y=labels, orientation="h", marker_color=colors,
-        hovertemplate="%{y}: %{x:.3f}<extra></extra>",
-    ))
+    colors = [DRIVER_UP if v > 0 else DRIVER_DOWN for v in vals]
+    dark = ui.get_theme() == "dark"
+    theme = ui.THEMES["dark" if dark else "light"]
+    fig = go.Figure(
+        go.Bar(
+            x=vals,
+            y=labels,
+            orientation="h",
+            marker_color=colors,
+            hovertemplate="%{y}: %{x:.3f}<extra></extra>",
+        )
+    )
     fig.update_layout(
-        title=title,
+        title=dict(text=title, font=dict(size=13, color=theme["text"])),
         xaxis_title="SHAP value (push on probability)",
         margin=dict(t=40, b=30, l=10, r=10),
         height=420,
     )
-    return fig
+    return apply_template(fig)

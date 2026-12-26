@@ -1,0 +1,15 @@
+[theme]
+# SalesCopilot AI design system — one palette (blue primary) across the app.
+# Light base; dark mode is toggled in the sidebar and applied by src/ui.css
+# through CSS variables (data-theme on .stApp).
+base = "light"
+primaryColor = "#2563eb"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f8fafc"
+textColor = "#0f172a"
+font = "Inter"
+
+# Supported Streamlit client option: "viewer" hides the Deploy button and
+# other developer chrome for non-admins (no CSS/DOM hacks).
+[client]
+toolbarMode = "viewer"
