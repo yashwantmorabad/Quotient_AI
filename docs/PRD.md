@@ -50,9 +50,19 @@ customer data injected into the promt.
 ### Non-Goals
 - ❌ Real CRM integration (Salesforce/HubSpot) or ingestion of real customer data.
 - ❌ Production accuracy — models use proxy datasets; results are a demo.
-- ❌ Multi-user accounts, login, or row-level permissions.
+- ❌ Enterprise authentication/authorization (SSO, MFA, password reset, row-level
+  security). A **demo-grade access gate** (ADR-14) is in scope: bcrypt-hashed demo
+  credentials plus one-click "Continue as demo Rep/Manager" buttons, two roles
+  (Rep Sam / Manager Maya), per-session lockout and a 60-minute timeout. It keeps
+  casual visitors out; it is not enterprise security and is stated as such.
 - ❌ Retraining or fine-tuning models from the dashboard.
 - ❌ Real-time (streaming) data; everything is batch-generated offline.
+
+### Scope addition (v1, ADR-14)
+**In scope:** demo-grade login page as the first screen, role-based page
+visibility and direct-URL blocking, a shared design system (one palette, one font,
+light/dark theme), polished KPI/tables/charts across all pages, chat-styled Sales
+Chatbot, and a synthetic-data honesty disclaimer on every page.
 
 ## 4. User Stories (per page)
 

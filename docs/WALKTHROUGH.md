@@ -68,20 +68,43 @@ duplicates, no label columns, scores in range, deterministic re-run.
 
 ---
 
-## The 10 app pages
+## The app — login first, then 11 pages
 
-| Page | What it does |
-|---|---|
-| **1 Leads** | Leads ranked by `lead_score`, filter by segment/tier, top-driver bar per lead. |
-| **2 Deals Win/Loss** | Win probability per customer with a SHAP waterfall ("what pushes this deal up/down"). |
-| **3 Customers Churn** | Customers ranked by churn probability, risk band, top-3 churn drivers. |
-| **4 Revenue Forecast** | Monthly revenue history, forward forecast with confidence band, backtest MAPE badge and engine used. |
-| **5 Territory Map** | Country-level revenue choropleth (Folium), labelled country-level only. |
-| **6 Customer DNA** | One profile combining churn risk, lead score, win probability, segment and all drivers. |
-| **7 Email Generator** | Pick a customer + email type → Groq draft email (editable), "AI-generated (demo)". |
-| **8 Objection Handler** | Pick/type an objection → suggested response framework (Groq). |
-| **9 Call Summarizer** | Paste a transcript (or upload audio → Whisper) → summary, sentiment, next steps (Groq). Whisper is optional and degrades gracefully. |
-| **10 Sales Chatbot** | Free-form chat; each question gets a compact pandas data context (top churn risk, hot leads, segments, revenue by territory…) injected into the Groq prompt. Never sends the whole table. |
+| Page | Persona | What it does |
+|---|---|---|
+| **Login** | both | Branded access gate: sign-in card, one-click "Continue as demo Rep (Sam)" / "Continue as demo Manager (Maya)", demo accounts and synthetic-data note visible. |
+| **0 Home** | both | Landing dashboard: hero, KPI cards from `salescopilot_customers.csv`, "what you can do" guide, synthetic-data disclaimer. |
+| **1 Leads** | Rep + Manager | Leads ranked by `lead_score`, filter by segment/tier, top-driver bar per lead. |
+| **2 Deals Win/Loss** | Manager | Win probability per customer with a SHAP waterfall ("what pushes this deal up/down"). |
+| **3 Customers Churn** | Manager | Customers ranked by churn probability, risk band, top-3 churn drivers. |
+| **4 Revenue Forecast** | Manager | Monthly revenue history, forward forecast with confidence band, backtest MAPE badge and engine used. |
+| **5 Territory Map** | Manager | Country-level revenue choropleth (Folium), labelled country-level only. |
+| **6 Customer DNA** | Rep + Manager | One profile combining churn risk, lead score, win probability, segment and all drivers. |
+| **7 Email Generator** | Rep + Manager | Pick a customer + email type → Groq draft email (editable), "AI-generated (demo)". |
+| **8 Objection Handler** | Rep + Manager | Pick/type an objection → suggested response framework (Groq). |
+| **9 Call Summarizer** | Rep + Manager | Paste a transcript (or upload audio → Whisper) → summary, sentiment, next steps (Groq). Whisper is optional and degrades gracefully. |
+| **10 Sales Chatbot** | Rep + Manager | Free-form chat with avatars, message bubbles, suggested-question chips and clear-chat; each question gets a compact pandas data context injected into the Groq prompt. Never sends the whole table. |
+
+Pages 2–5 are **Manager-only**: reps who open them directly by URL see an access-denied
+notice, never data. Every page calls the same `require_login()` guard from
+`src/auth.py`, so the login screen is the first screen and direct URL access is
+blocked.
+
+## Access gate (demo-grade — ADR-14)
+
+The gate is honest about what it is: a portfolio-demo access control, **not**
+enterprise security.
+
+- Passwords are stored only as bcrypt hashes (via `scripts/make_password_hash.py`),
+  read from `.env` locally or Streamlit Cloud Secrets. Never plaintext, never in git,
+  never logged.
+- One-click demo buttons let any visitor try either persona without credentials.
+- Errors are always generic; a per-session lockout with backoff triggers after 5
+  failed attempts; sessions time out after 60 minutes of inactivity.
+- Two roles match the PRD personas: Rep (Sam) sees Leads, Email Generator, Objection
+  Handler, Call Summarizer, Sales Chatbot, Customer DNA; Manager (Maya) sees
+  everything above plus Deals Win/Loss, Customers Churn, Revenue Forecast, Territory
+  Map.
 
 ---
 

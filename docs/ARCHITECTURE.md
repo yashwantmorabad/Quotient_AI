@@ -81,12 +81,19 @@ Quotient_AI/
 │   ├── raw/                      # original downloads — NOT committed
 │   └── processed/                # cleaned datasets — small samples committed
 ├── models/                       # trained artifacts — committed
+├── .streamlit/
+│   └── config.toml               # theme (Inter, blue primary) + toolbarMode=viewer
+├── scripts/
+│   └── make_password_hash.py     # prints a bcrypt hash for a typed password (ADR-14)
 ├── src/
 │   ├── __init__.py
+│   ├── auth.py                   # demo-grade access gate: require_login(roles=…) (ADR-14)
 │   ├── config.py                 # paths, seed, default model name, .env loading
 │   ├── llm.py                    # single Groq helper for ALL copilot pages
-│   └── plotting.py               # shared Plotly/Folium chart builders
-├── pages/                        # Streamlit multi-page app
+│   ├── plotting.py               # shared Plotly/Folium chart builders
+│   └── ui.py                     # design system: CSS, KPI cards, badges, footer (ADR-15)
+├── pages/                        # Streamlit multi-page app (each calls require_login)
+│   ├── 0_Home.py                 # landing dashboard (hero, KPIs, page guide)
 │   ├── 1_Leads.py
 │   ├── 2_Deals_Win_Loss.py
 │   ├── 3_Customers_Churn.py
@@ -97,7 +104,7 @@ Quotient_AI/
 │   ├── 8_Objection_Handler.py
 │   ├── 9_Call_Summarizer.py
 │   └── 10_Sales_Chatbot.py
-├── app.py                        # entry point: sidebar nav, data load, disclaimer
+├── app.py                        # entry point: login gate, branded sidebar nav
 ├── 01_clean_data.py
 ├── 02_train_models.py
 ├── 03_build_synthetic_customers.py
@@ -116,7 +123,9 @@ Quotient_AI/
 | **Synthetic generator** (`03_build_synthetic_customers.py`) | Builds the unified synthetic customer table by sampling realistic value distributions from the three cleaned datasets (see DECISION.md §2) | Seeded; no real IDs; output feeds `04` |
 | **Scoring** (`04_score_customers.py`) | Loads models from `models/`, applies preprocessors, writes `churn_prob`, `lead_score`, `win_prob`, drivers, and segments into `salescopilot_customers.csv` | Deterministic; committed CSV is what the app reads |
 | **LLM helper** (`src/llm.py`) | The **only** module that talks to Groq: reads `GROQ_API_KEY`/`GROQ_MODEL` from env, builds prompts, sends chat requests, retries on 429/5xx with backoff, caches responses | No keys or model names hardcoded anywhere else; all 4 copilot pages import this |
-| **Streamlit app** (`app.py` + `pages/`) | Loads CSV + model artifacts with caching, renders the 10 pages, shows the honesty disclaimer | No training, no writes to `data/`; every prediction page shows top drivers |
+| **Auth gate** (`src/auth.py`) | Demo-grade access gate (ADR-14): `require_login(roles=…)`, bcrypt-hashed passwords from env/secrets, constant-time verification, per-session lockout, 60-min timeout, demo buttons, role-based page visibility | Called at the top of `app.py` and every page; no auth logic duplicated in pages |
+| **Design system** (`src/ui.py`, `.streamlit/config.toml`) | One palette, Inter font, light/dark theme, KPI cards, section cards, badges, empty/error states, AI label, footer disclaimer | Injected on every page via `inject_css()` |
+| **Streamlit app** (`app.py` + `pages/`) | Login gate first, then branded `st.navigation` (grouped, role-based), cached artifact load, honesty disclaimer | No training, no writes to `data/`; every prediction page shows top drivers |
 
 ## 5. Data flow
 

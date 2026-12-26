@@ -258,3 +258,78 @@ and committed so the Cloud app works straight from the repo.
 - ✅ Small repo, fast clone + Cloud deploy, reproducible artifacts.
 - ✅ Anyone can verify schema/columns from samples without downloading 30 MB.
 - ⚠️ Full pipeline rerun requires downloading the raw datasets manually — documented in README quickstart.
+
+## ADR-14: Demo-grade access gate (login + two roles) — not enterprise security
+
+**Context:** The PRD listed login/multi-user as a non-goal, but the reviewer-facing demo
+needs an access gate so the app isn't wide-open and so both personas (Sam the rep,
+Maya the manager) can be demonstrated one-click. This is a portfolio demo with
+synthetic data, so the gate must be honest about its limits: it keeps casual visitors
+out, it is not enterprise authentication or authorization.
+
+**Decision:** Add `src/auth.py` — a single guard function `require_login(roles=...)`
+called at the top of `app.py` and every page module (including pages opened directly
+by URL). Passwords are stored only as bcrypt hashes, read from `.env` (local) or
+Streamlit Secrets (cloud) via `src/config.py` env vars `AUTH_REP_PASSWORD_HASH` /
+`AUTH_MANAGER_PASSWORD_HASH` (usernames `AUTH_REP_USERNAME` / `AUTH_MANAGER_USERNAME`,
+defaults `sam` / `maya`). Verification uses `bcrypt.checkpw` with a dummy-hash
+fallback for unknown users so there are no username-enumeration timing hints, and
+errors are always generic ("Invalid username or password"). A per-session lockout
+with 30s backoff triggers after 5 failed attempts. Auth state lives in
+`st.session_state` with a 60-minute inactivity timeout. The login page offers one-click
+"Continue as demo Rep (Sam)" and "Continue as demo Manager (Maya)" buttons (no
+password) and lists the demo accounts plus the synthetic-data note. Role-based page
+visibility hides/blocks manager-only pages from reps. `bcrypt` is the only new
+runtime dependency (added to `requirements.txt` with justification below).
+
+**Alternatives:**
+- Streamlit `st.login` / OIDC (Google sign-in) — rejected for v1: requires an OAuth
+  provider setup that isn't trivial on Streamlit Community Cloud and adds complexity
+  out of proportion to a demo; documented as a future option instead.
+- Full password-based auth with email verification, password reset, etc. — rejected:
+  enterprise scope; the demo only needs a gate and two one-click personas.
+- No gate at all (keep PRD non-goal) — rejected: the app would be wide open and
+  reviewers couldn't demo role gating.
+
+**Consequences:**
+- ✅ Simple, honest demo gate; one guard function reused everywhere; no auth logic
+  duplicated in pages; direct URL access blocked.
+- ✅ No plaintext passwords/hashes in code, docs, logs or git (`.env` gitignored;
+  only `.env.example` committed with placeholders).
+- ⚠️ Demo-grade only: bcrypt with a static salt cost, no rate limiting across
+  sessions, no MFA, no password rotation, session cookie not bound to anything —
+  stated explicitly in the README and ADR-14.
+- ⚠️ Demo accounts (`sam`/`maya`) and one-click buttons mean anyone can enter either
+  role — acceptable because all data is synthetic and the gate is access control,
+  not authorization of sensitive data.
+- +1 small dependency: `bcrypt>=4.2`.
+
+## ADR-15: Shared design system (`src/ui.py` + `.streamlit/config.toml`)
+
+**Context:** The 10 pages had inconsistent, bare-bones Streamlit chrome (default
+fonts, colors, spacing, no theme). The redesign target is a polished, modern SaaS
+dashboard (Linear/Stripe/Notion feel) consistent across every page.
+
+**Decision:** One palette (primary blue #2563eb, accent teal, success/warning/danger,
+slate neutrals), one font (Google Fonts Inter with system fallback), light/dark theme
+via CSS variables (`data-theme` on `.stApp`, toggled in the sidebar), and a shared
+Plotly template (`src/plotting.py`). Reusable components in `src/ui.py`: page header,
+KPI cards, section cards, risk/tier/segment badges, empty/error states, AI-generated
+label, footer with honesty disclaimer. Navigation via `st.navigation` with grouped
+sections, icons, and a branded sidebar header (user + role + Log out). Default Streamlit
+chrome hidden via the supported `client.toolbarMode = "viewer"` config option, not
+DOM hacks.
+
+**Alternatives:**
+- Custom HTML/CSS theme per page — rejected: inconsistent, hard to maintain.
+- Streamlit native theming only (`config.toml` theme) — rejected: insufficient for
+  cards, badges, chips; CSS needed regardless.
+- Component library (e.g. shadcn) — rejected: not available for Streamlit; heavy.
+
+**Consequences:**
+- ✅ Consistent look on every page, light/dark readable, responsive (stacking on
+  narrow screens), accessible contrast and font sizes.
+- ⚠️ Heavy use of `unsafe_allow_html` for components — acceptable because all
+  rendered strings are app-controlled (no user-generated HTML).
+- ⚠️ `st.components.v1.html` used for the theme script (deprecation warning in
+  Streamlit 1.65; migrates to `st.iframe` when needed).

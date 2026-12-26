@@ -1,6 +1,6 @@
 # Tasks — SalesCopilot AI (Quotient_AI)
 
-**Last updated:** 2026-12-26 · **Progress:** phases 1–6 done, 7–8 in progress
+**Last updated:** 2026-12-26 · **Progress:** phases 1–8 done, Phase 9 in progress
 Effort is focused solo-dev time; *depends on* = task IDs that must finish first.
 `TODO:` values are filled in as they become real.
 
@@ -89,6 +89,25 @@ and left unchecked below.
 - [x] **P6.** README final pass (status section, credits) — depends on: P5
 - [ ] **P7.** Blog post write-up *(owner blocker)* — depends on: P5
 - [ ] **P8.** Tag `v1.0` GitHub release — depends on: P6
+
+## Phase 9 — Login + UI redesign *(in progress)*
+
+- [x] **L1.** `src/auth.py`: `require_login(roles=…)`, bcrypt hashes, constant-time verify, per-session lockout, 60-min timeout — depends on: —
+- [x] **L2.** `scripts/make_password_hash.py` + `bcrypt` in requirements.txt — depends on: —
+- [x] **L3.** Login page as first screen; demo Rep/Manager one-click buttons; demo accounts + synthetic-data note — depends on: L1
+- [x] **L4.** Role-based page visibility + direct-URL block on every page (rep vs manager matrix) — depends on: L1
+- [x] **U1.** `.streamlit/config.toml` theme + `src/ui.py` design system (CSS, KPI cards, section cards, badges, empty/error states, AI label, footer) — depends on: —
+- [x] **U2.** Shared themed Plotly template in `src/plotting.py`; light/dark readable charts — depends on: U1
+- [x] **U3.** `st.navigation` grouped sections + branded sidebar header (user/role/Log out); toolbarMode=viewer — depends on: L1
+- [x] **U4.** Page 0 Home: hero, KPIs from scored CSV, page guide grid, disclaimer — depends on: L1, U1
+- [x] **U5.** Upgrade pages 1–10: consistent header, KPI row, tidy filters, polished tables with badges/progress bars, cleaner charts, AI label, empty/error states — depends on: U1, U2
+- [x] **U6.** Chatbot as chat product (avatars, bubbles, suggested chips, clear chat) — depends on: U1
+- [x] **U7.** Responsiveness (phone-width) + accessibility (contrast, labels) — depends on: U1
+- [x] **T1.** Tests: auth guard on every page, role visibility, bad password, lockout, demo buttons, bcrypt, no plaintext in repo — depends on: L1–L4
+- [x] **T2.** AppTest every page logged out + as each role; zero exceptions; works without GROQ_API_KEY — depends on: L1–L4
+- [x] **T3.** Measure cold load + page-switch times; secrets scan; git status clean of .env — depends on: L1–U7
+- [x] **D1.** Screenshots (desktop + phone) into docs/screenshots/ — depends on: U7
+- [x] **D2.** README, PRD, ARCHITECTURE, DECISION (ADR-14/15), WALKTHROUGH, DEPLOY, TASKS updates — depends on: L1–U7
 
 ---
 

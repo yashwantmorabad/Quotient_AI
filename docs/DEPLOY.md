@@ -30,15 +30,27 @@ committed.
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. Click **"New app"**.
 3. Select your repository, branch `main`, main file path `app.py`.
-4. In the **"Secrets"** section, paste:
+4. Generate real password hashes (owner action):
+   ```cmd
+   venv\Scripts\python.exe scripts/make_password_hash.py
+   ```
+   Paste the printed hash when prompted. Repeat for the manager password if you
+   want a real password for Maya.
+5. In the **"Secrets"** section, paste (never paste plaintext passwords):
    ```toml
    GROQ_API_KEY = "your-actual-groq-key"
-   GROQ_MODEL = "llama-3.3-70b-versatile"
+   GROQ_MODEL = "openai/gpt-oss-20b"
+   AUTH_REP_USERNAME = "sam"
+   AUTH_REP_PASSWORD_HASH = "$2b$12$..."   # paste the printed hash
+   AUTH_MANAGER_USERNAME = "maya"
+   AUTH_MANAGER_PASSWORD_HASH = "$2b$12$..." # optional; leave unset for demo-only
    ```
    (Use the same key as your local `.env`; never paste it into the repo.)
-5. Click **Deploy**. Wait for the build to finish (the app only loads pre-built
+6. Click **Deploy**. Wait for the build to finish (the app only loads pre-built
    artifacts, so it starts fast — cold load target < 10 s).
-6. Open the app URL. All 10 pages are in the sidebar.
+7. Open the app URL. The login page is the first screen. Use the one-click demo
+   buttons ("Continue as demo Rep (Sam)" / "Continue as demo Manager (Maya)") or
+   sign in with a real credential.
 
 ## Step 4 — Verify
 - Open each of the 10 pages; none should crash.
