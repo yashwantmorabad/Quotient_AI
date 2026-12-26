@@ -1,36 +1,57 @@
 """Page 9 — Call Summarizer: transcript paste (primary) or audio via Whisper (demo)."""
 
+from __future__ import annotations
+
 import streamlit as st
 
-from src.app_state import missing_artifact_guard, render_disclaimer
+from src.app_state import missing_artifact_guard
+from src.auth import ROLE_MANAGER, ROLE_REP, require_login
 from src.llm import available, generate, offline_sample
+from src.ui import ai_caption, footer, inject_css, page_header
+
+PAGE_ID = "9_Call_Summarizer"
+PAGE_TITLE = "Call Summarizer"
+PAGE_ICON = "📞"
+PAGE_SECTION = "Sales Copilot"
+PAGE_ROLES = (ROLE_REP, ROLE_MANAGER)
+
+inject_css()
+user = require_login(roles=PAGE_ROLES)
+if user is None:
+    st.stop()
 
 missing_artifact_guard()
-render_disclaimer()
 
-st.title("📞 Call Summarizer")
-st.caption("Paste a call transcript (primary) or upload audio for Whisper "
-           "transcription — then get a summary, sentiment and next steps "
-           "(AI-generated, demo).")
+page_header(
+    "📞",
+    "Call Summarizer",
+    "Paste a call transcript (primary) or upload audio for Whisper "
+    "transcription — then get a summary, sentiment and next steps (AI-generated, demo).",
+)
 
 # Optional audio transcription (degrades gracefully without openai-whisper).
-transcript_from_audio = None
 try:
-    import whisper  # noqa: F401  (optional; absent on Streamlit Cloud)
+    import whisper
+
     _WHISPER_AVAILABLE = True
 except Exception:
     _WHISPER_AVAILABLE = False
 
-audio = st.file_uploader("Optional: upload call audio (MP3/WAV/M4A)",
-                         type=["mp3", "wav", "m4a"])
+audio = st.file_uploader(
+    "Optional: upload call audio (MP3/WAV/M4A)", type=["mp3", "wav", "m4a"]
+)
+transcript_from_audio = None
 if audio is not None:
     if not _WHISPER_AVAILABLE:
-        st.info("Audio transcription requires `openai-whisper`, which isn't "
-                "installed on this deployment — paste the transcript instead.")
+        st.info(
+            "Audio transcription requires `openai-whisper`, which isn't "
+            "installed on this deployment — paste the transcript instead."
+        )
     else:
         with st.spinner("Transcribing with Whisper…"):
             import tempfile
             from pathlib import Path
+
             suffix = Path(audio.name).suffix
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tf:
                 tf.write(audio.read())
@@ -44,7 +65,9 @@ if audio is not None:
                 Path(tmp_path).unlink(missing_ok=True)
 
 default_text = transcript_from_audio or ""
-transcript = st.text_area("Call transcript (paste here)", value=default_text, height=260)
+transcript = st.text_area(
+    "Call transcript (paste here)", value=default_text, height=260
+)
 
 if st.button("Summarise call", type="primary"):
     if not transcript.strip():
@@ -57,15 +80,17 @@ if st.button("Summarise call", type="primary"):
         "owners and timing. Keep it concise. This is a synthetic demo, not "
         "real customer data."
     )
-    user = f"Call transcript:\n{transcript}"
+    user_prompt = f"Call transcript:\n{transcript}"
     if not available():
         st.warning("GROQ_API_KEY is not configured — showing an offline sample.")
-        st.text_area("Call summary (editable)", offline_sample("call"), height=340)
+        summary = offline_sample("call")
     else:
         with st.spinner("Summarising with Groq…"):
-            summary = generate(system, user)
+            summary = generate(system, user_prompt)
         if summary is None:
             st.warning("Groq request failed — showing an offline sample.")
             summary = offline_sample("call")
-        st.text_area("Call summary (editable)", summary, height=340)
-    st.caption("AI-generated (demo) — not a real call record.")
+    st.text_area("Call summary (editable)", summary, height=340)
+    ai_caption("Not a real call record.")
+
+footer()

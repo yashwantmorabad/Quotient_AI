@@ -1,21 +1,34 @@
 """Page 7 — Email Generator: draft a customer email via Groq (demo)."""
 
+from __future__ import annotations
+
 import streamlit as st
 
-from src.app_state import (
-    load_customers,
-    missing_artifact_guard,
-    render_disclaimer,
-)
+from src.app_state import load_customers, missing_artifact_guard
+from src.auth import ROLE_MANAGER, ROLE_REP, require_login
 from src.llm import available, generate, offline_sample
+from src.ui import ai_caption, footer, inject_css, page_header
+
+PAGE_ID = "7_Email_Generator"
+PAGE_TITLE = "Email Generator"
+PAGE_ICON = "✉️"
+PAGE_SECTION = "Sales Copilot"
+PAGE_ROLES = (ROLE_REP, ROLE_MANAGER)
+
+inject_css()
+user = require_login(roles=PAGE_ROLES)
+if user is None:
+    st.stop()
 
 missing_artifact_guard()
-render_disclaimer()
-
-st.title("✉️ Email Generator")
-st.caption("Pick a customer and an email type to draft a follow-up (AI-generated, demo).")
 
 customers = load_customers()
+
+page_header(
+    "✉️",
+    "Email Generator",
+    "Pick a customer and an email type to draft a follow-up (AI-generated, demo).",
+)
 
 c1, c2 = st.columns([1, 1])
 with c1:
@@ -45,19 +58,20 @@ if send_button:
         "the customer beyond the context provided. End with a clear call to "
         "action. This is a synthetic demo, not real customer data."
     )
-    user = (
+    user_prompt = (
         f"Write a {email_type.lower()} email to this customer.\n\n{context}\n"
         f"Email type: {email_type}"
     )
     if not available():
         st.warning("GROQ_API_KEY is not configured — showing an offline sample.")
-        st.text_area("Draft email (editable)", offline_sample("email", name=cid),
-                     height=340)
+        draft = offline_sample("email", name=cid)
     else:
         with st.spinner("Drafting with Groq…"):
-            draft = generate(system, user)
+            draft = generate(system, user_prompt)
         if draft is None:
             st.warning("Groq request failed — showing an offline sample.")
             draft = offline_sample("email", name=cid)
-        st.text_area("Draft email (editable)", draft, height=340)
-    st.caption("AI-generated (demo) — review before sending. Not real customer data.")
+    st.text_area("Draft email (editable)", draft, height=340)
+    ai_caption("Review before sending. Not real customer data.")
+
+footer()
