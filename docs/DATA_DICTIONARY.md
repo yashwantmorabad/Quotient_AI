@@ -178,9 +178,11 @@ No `duration` column — dropped for target leakage (ADR-8).
 
 ## 7. Deviations Found During Cleaning (D8)
 
-1. **Raw filenames:** actual files are `telco_churn.csv`, `bank_marketing.csv`,
-   `online_retail.xlsx` (no `.csv.csv` / `.csv.xlsx` double extensions).
-   Constants in `src/config.py` use the real names.
+1. **Raw filenames:** actual files carry a double extension as downloaded —
+   `telco_churn.csv.csv`, `bank_marketing.csv.csv`, `online_retail.csv.xlsx`
+   (verified in `data/raw` and git history commit `d3ff71a`). Constants in
+   `src/config.py` use these real names. (Earlier notes assuming single
+   extensions were incorrect.)
 2. **Bank variant:** the Bank file is bank-full (41,188 rows) and **does contain**
    all 5 macro columns (`emp.var.rate`, `cons.price.idx`, `cons.conf.idx`,
    `euribor3m`, `nr.employed`). They are dropped per §2.2; the "older variant
@@ -195,6 +197,8 @@ No `duration` column — dropped for target leakage (ADR-8).
    are never retained. Supersedes the `CUST-00001` example in §1.
 6. **`past_deals_won`:** interpreted as `previous if poutcome == "success" else 0`
    (reading of the dictionary; flagged for review — may need revisiting).
-7. **Country name fixes:** `COUNTRY_NAME_FIXES = {"EIRE": "Ireland"}` applied.
-   `RSA`, `USA`, `European Community`, `Channel Islands` are passed through
-   unchanged — TODO: verify they resolve in Folium's country lookup.
+7. **Country name fixes:** `COUNTRY_NAME_FIXES = {"EIRE": "Ireland",
+   "RSA": "South Africa", "USA": "United States of America"}` applied. The
+   following territories do **not** resolve in the committed world GeoJSON and
+   are excluded from the Territory Map, listed on page 5:
+   `Bahrain`, `Channel Islands`, `European Community`, `Singapore`.
