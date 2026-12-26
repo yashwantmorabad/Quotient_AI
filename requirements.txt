@@ -24,5 +24,8 @@ groq>=0.10
 python-dotenv>=1.0
 tenacity>=8.2
 
+# ---------- Auth (demo-grade access gate, ADR-14) ----------   
+bcrypt>=4.2
+
 # ---------- Tests ----------   
 pytest>=8.0
