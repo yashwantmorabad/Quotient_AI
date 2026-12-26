@@ -29,8 +29,10 @@ CUSTOMERS_CSV = ROOT / "salescopilot_customers.csv"
 SYNTHETIC_CUSTOMERS = PROCESSED_DIR / "synthetic_customers.csv"
 
 # Default Groq model id. Override with the GROQ_MODEL env var.
-# TODO: verify a current Groq model id against Groq docs and pin it here.
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+# Verified against Groq docs (console.groq.com/docs/models) on 2026-12-26:
+# llama-3.3-70b-versatile is deprecated (shutdown 2026-08-16); use a current
+# production model such as openai/gpt-oss-20b.
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 
 # Churn risk band thresholds on churn_prob (0-1).
 CHURN_LOW = 0.33

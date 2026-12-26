@@ -220,6 +220,26 @@ candidate.
 - ✅ No code change needed if the DLL is unblocked later.
 - ⚠️ Only one candidate is compared; "selection" is trivial but the path is ready.
 
+## ADR-13: Default Groq model id — openai/gpt-oss-20b
+
+**Context:** `DEFAULT_GROQ_MODEL` in `src/config.py` was a placeholder awaiting
+verification against Groq docs.
+
+**Decision:** Verified against https://console.groq.com/docs/models on 2026-12-26:
+`llama-3.3-70b-versatile` is deprecated (free/developer shutdown 2026-08-16).
+The default is now `openai/gpt-oss-20b` (a current production model), overridable
+via the `GROQ_MODEL` env var / Streamlit Cloud Secrets.
+
+**Alternatives:**
+- Keep `llama-3.3-70b-versatile` — rejected: deprecated, requests fail for free tier.
+- `openai/gpt-oss-120b` — rejected: larger, slower, unnecessary for a demo.
+- `qwen/qwen3.8-27b` — rejected: preview model, may be discontinued.
+
+**Consequences:**
+- ✅ Default model id is current and functional.
+- ⚠️ Owner must still supply their own `GROQ_API_KEY` (blocker).
+- ⚠️ Model availability on Groq free tier can change; `GROQ_MODEL` override lets us adapt without code changes.
+
 ## ADR-11: Commit processed samples + model artifacts, not raw data
 
 **Context:** Raw inputs total ~30 MB (including a 24 MB xlsx); Streamlit Cloud and
