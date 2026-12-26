@@ -219,5 +219,15 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Manual
+# SalesCopilot AI - data & secrets
+# Raw downloads are never committed (ADR-11). Only processed samples are tracked.
+data/raw/
+data/processed/*.csv
+
+# Local secrets (never committed). Only .env.example is committed.
+.env
+.envrc
+
+# Manual / one-off inspection scripts (not part of the product)
 inspect_raw.py
+One.txt
