@@ -8,10 +8,11 @@ SAMPLES_DIR = PROCESSED_DIR / "samples"
 
 RANDOM_SEED = 42
 
-# Raw filenames — verified against data/raw (no double extensions).
-TELCO_RAW = RAW_DIR / "telco_churn.csv"
-BANK_RAW = RAW_DIR / "bank_marketing.csv"
-RETAIL_RAW = RAW_DIR / "online_retail.xlsx"
+# Raw filenames — verified against data/raw (files carry a .csv.csv /
+# .csv.xlsx double extension as downloaded; see DATA_DICTIONARY.md §7).
+TELCO_RAW = RAW_DIR / "telco_churn.csv.csv"
+BANK_RAW = RAW_DIR / "bank_marketing.csv.csv"
+RETAIL_RAW = RAW_DIR / "online_retail.csv.xlsx"
 
 # Processed output filenames (exact names — Phase 2 codes against these).
 TELCO_CLEAN = PROCESSED_DIR / "telco_clean.csv"
@@ -19,6 +20,23 @@ BANK_CLEAN = PROCESSED_DIR / "bank_clean.csv"
 RETAIL_CLEAN = PROCESSED_DIR / "retail_clean.csv"
 RETAIL_MONTHLY = PROCESSED_DIR / "retail_monthly_revenue.csv"
 RETAIL_COUNTRY = PROCESSED_DIR / "retail_country_revenue.csv"
+
+# Model artifacts directory (written by 02, read by 04 and the app).
+MODELS_DIR = ROOT / "models"
+# Pre-scored customer table (written by 04, read by every app page).
+CUSTOMERS_CSV = ROOT / "salescopilot_customers.csv"
+
+# Default Groq model id. Override with the GROQ_MODEL env var.
+# TODO: verify a current Groq model id against Groq docs and pin it here.
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+
+# Churn risk band thresholds on churn_prob (0-1).
+CHURN_LOW = 0.33
+CHURN_HIGH = 0.66
+
+# Lead tier thresholds on lead_score (0-100).
+LEAD_TIER_A = 80
+LEAD_TIER_B = 50
 
 # Unified customer schema: column -> dtype (DATA_DICTIONARY.md §1).
 UNIFIED_COLUMNS = {

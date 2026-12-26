@@ -197,6 +197,29 @@ loads that CSV and the saved models/explainers via `st.cache_resource`/`st.cache
 - ✅ Deterministic demo: numbers never change mid-session.
 - ⚠️ Scores are as fresh as the last pipeline run — fine for batch data; "re-run scripts 01–04" is the documented refresh path.
 
+## ADR-12: RandomForest only — HistGradientBoosting DLL blocked in this environment
+
+**Context:** The task allows RandomForest or HistGradientBoosting, selected by
+cross-validated ROC-AUC. The `02_train_models.py` script imports both candidates.
+
+**Decision:** After import, `HistGradientBoostingClassifier` fails with
+`ImportError: DLL load failed while importing splitting: An Application Control
+policy has blocked this file` in both the global interpreter and the repo venv.
+This is an environment restriction outside the project's control. `02` therefore
+trains and compares only `RandomForestClassifier`. The selection loop is kept
+intact so adding HistGradientBoosting back later requires only re-enabling the
+candidate.
+
+**Alternatives:**
+- Debug/fix the blocked DLL — rejected: requires admin/IT policy change; not a project concern.
+- Use a pure-Python fallback — rejected: no equivalent tree ensemble in scikit-learn without the native DLL.
+- Switch to xgboost/lightgbm — rejected: would require an ADR and adds heavy dependencies; RandomForest alone is sufficient for the demo targets.
+
+**Consequences:**
+- ✅ Training runs; honest ROC-AUC reported for RandomForest.
+- ✅ No code change needed if the DLL is unblocked later.
+- ⚠️ Only one candidate is compared; "selection" is trivial but the path is ready.
+
 ## ADR-11: Commit processed samples + model artifacts, not raw data
 
 **Context:** Raw inputs total ~30 MB (including a 24 MB xlsx); Streamlit Cloud and
