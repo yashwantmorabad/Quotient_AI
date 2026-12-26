@@ -25,6 +25,8 @@ RETAIL_COUNTRY = PROCESSED_DIR / "retail_country_revenue.csv"
 MODELS_DIR = ROOT / "models"
 # Pre-scored customer table (written by 04, read by every app page).
 CUSTOMERS_CSV = ROOT / "salescopilot_customers.csv"
+# Intermediate synthetic table (written by 03, read by 04; gitignored).
+SYNTHETIC_CUSTOMERS = PROCESSED_DIR / "synthetic_customers.csv"
 
 # Default Groq model id. Override with the GROQ_MODEL env var.
 # TODO: verify a current Groq model id against Groq docs and pin it here.
@@ -39,13 +41,20 @@ LEAD_TIER_A = 80
 LEAD_TIER_B = 50
 
 # Unified customer schema: column -> dtype (DATA_DICTIONARY.md §1).
+# The schema is the UNION of the core identity/behavior fields and every column
+# the models use as a feature, so that one synthetic table is scoreable by all
+# three models (ADR-1). Label columns live in LABEL_COLUMNS, not here.
 UNIFIED_COLUMNS = {
+    # Identity / provenance.
     "customer_id": "object",
     "source_dataset": "object",
+    # Demographics.
     "gender": "object",
     "senior_citizen": "int64",
+    "age": "int64",
     "age_band": "object",
     "territory": "object",
+    # Relationship / value behavior.
     "tenure_months": "int64",
     "contract_type": "object",
     "num_products": "int64",
@@ -53,11 +62,36 @@ UNIFIED_COLUMNS = {
     "total_revenue": "float64",
     "num_purchases": "int64",
     "is_active": "int64",
+    # Bank campaign behavior.
     "campaign_contacts": "int64",
     "past_deals_won": "int64",
-    "churn_label": "int64",
-    "converted_label": "int64",
-    "win_label": "int64",
+    # Telco service features (used by the churn model).
+    "partner": "object",
+    "dependents": "object",
+    "phone_service": "object",
+    "multiple_lines": "object",
+    "internet_service": "object",
+    "online_security": "object",
+    "online_backup": "object",
+    "device_protection": "object",
+    "tech_support": "object",
+    "streaming_tv": "object",
+    "streaming_movies": "object",
+    "paperless_billing": "object",
+    "payment_method": "object",
+    # Bank campaign features (used by the lead / win models).
+    "job": "object",
+    "marital": "object",
+    "education": "object",
+    "default": "object",
+    "housing": "object",
+    "loan": "object",
+    "contact": "object",
+    "month": "object",
+    "day_of_week": "object",
+    "pdays": "int64",
+    "previous": "int64",
+    "poutcome": "object",
 }
 
 # Age bands (pd.cut with these bins + right=True gives 18-30, 31-45, 46-60, 60+).
@@ -72,6 +106,8 @@ CONTRACT_MAP = {
 }
 
 SAMPLE_ROWS = 300
+# Number of synthetic customers to generate (DATA_DICTIONARY: 3,000-5,000).
+N_CUSTOMERS = 4000
 
 # Folium country-name fixes (only known mismatches; others flagged as TODO).
 COUNTRY_NAME_FIXES = {"EIRE": "Ireland"}
@@ -96,6 +132,10 @@ BANK_FEATURES = [
 
 # Target column per model task.
 TARGETS = {"churn": "churn_label", "lead": "converted_label", "win": "win_label"}
+
+# Label columns exist only in training files (data/processed/) and must NEVER
+# appear in the synthetic/ app CSV (DATA_DICTIONARY.md §1, §3).
+LABEL_COLUMNS = ["churn_label", "converted_label", "win_label"]
 
 # Columns that must never be features because they leak the target or are the
 # label itself. For Telco, is_active = (Churn == "No") so it directly encodes
