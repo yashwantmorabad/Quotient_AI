@@ -7,7 +7,6 @@ the same cached artifacts and the app never trains or re-scores at runtime
 
 import json
 import logging
-from pathlib import Path
 
 import joblib
 import pandas as pd
@@ -18,7 +17,6 @@ from src.config import (
     CUSTOMERS_CSV,
     LEAKAGE_COLUMNS,
     MODELS_DIR,
-    TARGETS,
     TELCO_FEATURES,
 )
 
