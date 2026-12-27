@@ -231,3 +231,4 @@ data/processed/*.csv
 # Manual / one-off inspection scripts (not part of the product)
 inspect_raw.py
 One.txt
+.ua
