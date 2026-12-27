@@ -1,0 +1,39 @@
+{
+  "tasks": [
+    {
+      "task": "churn",
+      "model": "random_forest",
+      "cv_roc_auc": 0.8454,
+      "holdout_roc_auc": 0.8424,
+      "n_train": 5634,
+      "n_test": 1409,
+      "n_features": 39,
+      "positives": 1869
+    },
+    {
+      "task": "lead",
+      "model": "random_forest",
+      "cv_roc_auc": 0.7699,
+      "holdout_roc_auc": 0.7728,
+      "n_train": 31523,
+      "n_test": 7881,
+      "n_features": 63,
+      "positives": 4598
+    },
+    {
+      "task": "win",
+      "model": "random_forest",
+      "cv_roc_auc": 0.7699,
+      "holdout_roc_auc": 0.7728,
+      "n_train": 31523,
+      "n_test": 7881,
+      "n_features": 63,
+      "positives": 4598
+    }
+  ],
+  "forecast": {
+    "engine": "prophet",
+    "backtest_mape": 0.3586,
+    "horizon": 3
+  }
+}
