@@ -1,10 +1,9 @@
 """The single LLM helper for every copilot page.
 
-``src/llm.py`` is the **only** module that talks to an LLM provider. It supports
-Groq (default) or NVIDIA (NIM), controlled by the ``LLM_PROVIDER`` env var.
-API keys and model ids are never hardcoded: keys live in ``.env`` locally or
-Streamlit Cloud Secrets deployed, and each provider's default model id is
-defined once in ``src/config.py`` and overridable via ``GROQ_MODEL`` /
+``src/llm.py`` is the **only** module that talks to an LLM provider: NVIDIA NIM
+(Nemotron), via the OpenAI-compatible client. API keys and model ids are never
+hardcoded: the key lives in ``.env`` locally or Streamlit Secrets deployed, and
+the default model id is defined once in ``src/config.py`` and overridable via
 ``NVIDIA_MODEL``.
 
 All calls retry with exponential backoff on 429/5xx/timeout, cache identical
@@ -22,19 +21,13 @@ import streamlit as st
 from openai import APIStatusError, APITimeoutError, OpenAI
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
-from src.config import (
-    DEFAULT_GROQ_MODEL,
-    DEFAULT_NVIDIA_MODEL,
-    LLM_PROVIDER,
-    NVIDIA_BASE_URL,
-)
+from src.config import DEFAULT_NVIDIA_MODEL, NVIDIA_BASE_URL, NVIDIA_API_KEY_ENV
 
 logger = logging.getLogger(__name__)
 
 MAX_CACHE_ENTRIES = 200
 _RESPONSE_CACHE = {}
 _CLIENT = None
-_CLIENT_PROVIDER = None
 
 # Offline samples keyed by copilot purpose. Shown when the API is unavailable
 # or the key is missing, clearly labelled "(sample, offline mode)".
@@ -61,59 +54,38 @@ OFFLINE_SAMPLES = {
     ),
     "chat": (
         "[sample, offline mode]\n\nI can't reach the LLM API right now. Add "
-        "your key to `.env` (or Streamlit Cloud Secrets) and restart the app to "
-        "enable live AI responses. In the meantime, here's what the data shows: "
-        "{fallback}"
+        "your NVIDIA API key to `.env` (or Streamlit Cloud Secrets) and restart "
+        "the app to enable live AI responses. In the meantime, here's what the "
+        "data shows: {fallback}"
     ),
 }
 
 
 def _api_key() -> str | None:
-    """Resolve the LLM API key from env, then Streamlit secrets (cloud)."""
-    if LLM_PROVIDER == "nvidia":
-        key = os.environ.get("NVIDIA_API_KEY", "").strip()
-        env_var = "NVIDIA_API_KEY"
-    else:
-        key = os.environ.get("GROQ_API_KEY", "").strip()
-        env_var = "GROQ_API_KEY"
-
+    """Resolve the NVIDIA API key from env, then Streamlit secrets (cloud)."""
+    key = os.environ.get(NVIDIA_API_KEY_ENV, "").strip()
     if key:
         return key
     try:
-        if env_var in st.secrets:
-            return st.secrets[env_var]
+        if NVIDIA_API_KEY_ENV in st.secrets:
+            return st.secrets[NVIDIA_API_KEY_ENV]
     except Exception:  # secrets file absent / not running in Streamlit
         pass
     return None
 
 
-def _default_model() -> str:
-    """Return the default model id for the configured provider."""
-    if LLM_PROVIDER == "nvidia":
-        return os.environ.get("NVIDIA_MODEL", DEFAULT_NVIDIA_MODEL).strip()
-    return os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip()
-
-
 def _get_client():
-    """Return a cached LLM client, or ``None`` if no key is configured."""
-    global _CLIENT, _CLIENT_PROVIDER
-    if _CLIENT is not None and _CLIENT_PROVIDER == LLM_PROVIDER:
+    """Return a cached OpenAI client pointed at NVIDIA NIM, or ``None``."""
+    global _CLIENT
+    if _CLIENT is not None:
         return _CLIENT
 
     key = _api_key()
     if not key:
-        _CLIENT = None
-        _CLIENT_PROVIDER = None
         return None
 
-    if LLM_PROVIDER == "nvidia":
-        _CLIENT = OpenAI(api_key=key, base_url=NVIDIA_BASE_URL)
-    else:
-        from groq import Groq
-
-        _CLIENT = Groq(api_key=key)
-    _CLIENT_PROVIDER = LLM_PROVIDER
-    logger.info("llm client created: provider=%s model=%s", LLM_PROVIDER, _default_model())
+    _CLIENT = OpenAI(api_key=key, base_url=NVIDIA_BASE_URL)
+    logger.info("llm client created: provider=nvidia model=%s", DEFAULT_NVIDIA_MODEL)
     return _CLIENT
 
 
@@ -124,7 +96,7 @@ def available() -> bool:
 
 def _cache_key(model: str, messages, temperature: float, max_tokens: int) -> str:
     payload = {
-        "provider": LLM_PROVIDER,
+        "provider": "nvidia",
         "model": model,
         "messages": messages,
         "temperature": temperature,
@@ -158,18 +130,18 @@ def _chat_completion_raw(client, model, messages, temperature, max_tokens):
     except Exception:
         pass
     logger.info(
-        "llm provider=%s model=%s outcome=ok latency=%.2fs tokens=%s",
-        LLM_PROVIDER, model, latency, tokens,
+        "llm provider=nvidia model=%s outcome=ok latency=%.2fs tokens=%s",
+        model, latency, tokens,
     )
     return text
 
 
 def chat_completion(messages, model=None, temperature=0.7, max_tokens=700):
-    """Send a chat-completion request to the LLM with cache + retry.
+    """Send a chat-completion request to NVIDIA NIM with cache + retry.
 
     Args:
         messages: Chat messages (list of role/content dicts).
-        model: Model id (defaults to the configured provider default).
+        model: Model id (defaults to the configured NVIDIA model).
         temperature: Sampling temperature.
         max_tokens: Max tokens to generate.
 
@@ -177,21 +149,21 @@ def chat_completion(messages, model=None, temperature=0.7, max_tokens=700):
         Assistant response text, or ``None`` if the key is missing or the API
         ultimately fails (caller should render the offline sample).
     """
-    model = model or _default_model()
+    model = model or DEFAULT_NVIDIA_MODEL
     client = _get_client()
     if client is None:
-        logger.warning("llm provider=%s model=%s outcome=missing_key", LLM_PROVIDER, model)
+        logger.warning("llm provider=nvidia model=%s outcome=missing_key", model)
         return None
 
     key = _cache_key(model, messages, temperature, max_tokens)
     if key in _RESPONSE_CACHE:
-        logger.info("llm provider=%s model=%s outcome=cached", LLM_PROVIDER, model)
+        logger.info("llm provider=nvidia model=%s outcome=cached", model)
         return _RESPONSE_CACHE[key]
 
     try:
         text = _chat_completion_raw(client, model, messages, temperature, max_tokens)
     except Exception as exc:  # noqa: BLE001 - final failure after retries
-        logger.error("llm provider=%s model=%s outcome=failed error=%s", LLM_PROVIDER, model, exc)
+        logger.error("llm provider=nvidia model=%s outcome=failed error=%s", model, exc)
         return None
 
     if len(_RESPONSE_CACHE) >= MAX_CACHE_ENTRIES:

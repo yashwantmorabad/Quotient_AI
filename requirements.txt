@@ -19,8 +19,7 @@ plotly>=5.20
 folium>=0.16
 streamlit-folium>=0.20
 
-# ---------- LLM (Groq or NVIDIA NIM) ----------   
-groq>=0.10
+# ---------- LLM (NVIDIA NIM) ----------   
 openai>=1.30
 python-dotenv>=1.0
 tenacity>=8.2

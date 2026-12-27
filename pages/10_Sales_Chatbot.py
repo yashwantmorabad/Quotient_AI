@@ -155,7 +155,7 @@ if prompt:
 
     with st.chat_message("assistant", avatar="🤖"):
         if not available():
-            st.warning("GROQ_API_KEY is not configured — showing an offline sample.")
+            st.warning("NVIDIA_API_KEY is not configured — showing an offline sample.")
             answer = offline_sample(
                 "chat", fallback="try asking about churn risk, top leads, or segments."
             )

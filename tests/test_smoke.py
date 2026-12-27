@@ -101,26 +101,24 @@ def test_llm_success_and_cache(monkeypatch):
 
     import src.llm as llm
     llm._CLIENT = FakeClient()
-    llm._CLIENT_PROVIDER = llm.LLM_PROVIDER
     llm._RESPONSE_CACHE.clear()
     out1 = chat_completion([{"role": "user", "content": "hi"}])
     out2 = chat_completion([{"role": "user", "content": "hi"}])
     assert out1 == "hello world"
     assert out2 == "hello world"  # served from cache
     llm._CLIENT = None
-    llm._CLIENT_PROVIDER = None
     llm._RESPONSE_CACHE.clear()
 
 
 def test_llm_failure_returns_none_after_retries(monkeypatch):
     import httpx
-    from groq import APIStatusError
+    from openai import APIStatusError
 
     class FakeCompletions:
         def create(self, **kwargs):
             raise APIStatusError(
                 "rate limited",
-                response=Response(429, request=Request("POST", "https://api.groq.com/x")),
+                response=Response(429, request=Request("POST", "https://integrate.api.nvidia.com/v1/chat/completions")),
                 body=None,
             )
 
@@ -129,11 +127,9 @@ def test_llm_failure_returns_none_after_retries(monkeypatch):
 
     import src.llm as llm
     llm._CLIENT = FakeClient()
-    llm._CLIENT_PROVIDER = llm.LLM_PROVIDER
     llm._RESPONSE_CACHE.clear()
     assert chat_completion([{"role": "user", "content": "hi"}]) is None
     llm._CLIENT = None
-    llm._CLIENT_PROVIDER = None
     llm._RESPONSE_CACHE.clear()
 
 
