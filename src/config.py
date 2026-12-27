@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +34,17 @@ SYNTHETIC_CUSTOMERS = PROCESSED_DIR / "synthetic_customers.csv"
 # llama-3.3-70b-versatile is deprecated (shutdown 2026-08-16); use a current
 # production model such as openai/gpt-oss-20b.
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+
+# LLM provider selection: "groq" (default) or "nvidia". Override with the
+# LLM_PROVIDER env var. src/llm.py is the only module that talks to the LLM.
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "groq").strip().lower()
+
+# Default model per provider — overridable via GROQ_MODEL / NVIDIA_MODEL env var.
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+
+# NVIDIA API base (OpenAI-compatible endpoint).
+NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 
 # Churn risk band thresholds on churn_prob (0-1).
 CHURN_LOW = 0.33

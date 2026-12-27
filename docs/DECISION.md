@@ -333,3 +333,34 @@ DOM hacks.
   rendered strings are app-controlled (no user-generated HTML).
 - ⚠️ `st.components.v1.html` used for the theme script (deprecation warning in
   Streamlit 1.65; migrates to `st.iframe` when needed).
+
+## ADR-16: Pluggable LLM provider — Groq (default) or NVIDIA NIM
+
+**Context:** The owner has an NVIDIA API key and wants to use the Nemotron model
+(`nvidia/nemotron-3.5-super-vl-120b-a12b`) instead of (or in addition to) Groq.
+`src/llm.py` was originally Groq-only.
+
+**Decision:** Make `src/llm.py` provider-aware via the `LLM_PROVIDER` env var
+(`groq` default, `nvidia` optional). Each provider's key (`GROQ_API_KEY` /
+`NVIDIA_API_KEY`) and default model id (`DEFAULT_GROQ_MODEL` /
+`DEFAULT_NVIDIA_MODEL`) live once in `src/config.py` and are overridable via
+`GROQ_MODEL` / `NVIDIA_MODEL`. NVIDIA calls go through the OpenAI-compatible
+client pointed at `https://integrate.api.nvidia.com/v1`. All other behavior
+(retry ≥2 on 429/5xx/timeout, response cache, latency/outcome logging, offline
+sample fallback, "AI-generated (demo)" label) is identical for both providers.
+
+**Alternatives:**
+- Keep Groq-only — rejected: owner has an NVIDIA key and wants Nemotron.
+- Add a second LLM module for NVIDIA — rejected: violates the single-helper rule
+  (PRD FR-3.1) and duplicates retry/cache/logging logic.
+- Hardcode the model id or key — rejected: violates the no-hardcoded-secrets rule.
+
+**Consequences:**
+- ✅ Owner can switch providers by setting `LLM_PROVIDER=nvidia` and adding
+  `NVIDIA_API_KEY` to `.env` (local) or Streamlit Secrets (cloud).
+- ✅ No keys or model names hardcoded anywhere; model id defined once per provider
+  in `config.py`.
+- ✅ All four copilot pages (7–10) and the chatbot work unchanged with either
+  provider.
+- ⚠️ `openai` Python package added to `requirements.txt` (needed for NVIDIA's
+  OpenAI-compatible endpoint).
