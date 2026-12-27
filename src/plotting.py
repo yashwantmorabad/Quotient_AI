@@ -100,20 +100,23 @@ def salescopilot_template(dark: bool = False) -> go.layout.Template:
 
 
 def apply_template(fig: go.Figure, dark: bool | None = None) -> go.Figure:
-    """Apply the shared theme to a figure.
-
-    Args:
-        fig: Figure to theme (mutated and returned).
-        dark: Dark variant; defaults to the current UI theme.
-
-    Returns:
-        The same figure, themed.
-    """
     if dark is None:
         dark = ui.get_theme() == "dark"
-    fig.update_layout(template=salescopilot_template(dark))
-    return fig
 
+    theme = ui.THEMES["dark" if dark else "light"]
+
+    fig.update_layout(
+        template=salescopilot_template(dark),
+        paper_bgcolor=theme["bg"],
+        plot_bgcolor=theme["surface"],
+        font=dict(
+            family='"Manrope", sans-serif',
+            color=theme["text"],
+            size=12,
+        ),
+    )
+
+    return fig
 
 def gauge_probability(
     value: float,

@@ -39,15 +39,19 @@ with k1:
     st.plotly_chart(
         gauge_probability(float(row["churn_prob"]), "Churn probability"),
         use_container_width=True,
+        theme=None,
     )
 with k2:
     st.plotly_chart(
-        gauge_score(int(row["lead_score"]), "Lead score"), use_container_width=True
+        gauge_score(int(row["lead_score"]), "Lead score"),
+        use_container_width=True,
+        theme=None,
     )
 with k3:
     st.plotly_chart(
         gauge_probability(float(row["win_prob"]), "Win probability"),
         use_container_width=True,
+        theme=None,
     )
 
 with section_card(
@@ -81,6 +85,7 @@ with d1:
             title="Churn",
         ),
         use_container_width=True,
+        theme=None,
     )
 with d2:
     st.plotly_chart(
@@ -93,6 +98,7 @@ with d2:
             title="Lead",
         ),
         use_container_width=True,
+        theme=None,
     )
 with d3:
     st.plotly_chart(
@@ -101,6 +107,7 @@ with d3:
             title="Win/loss",
         ),
         use_container_width=True,
+        theme=None,
     )
 
 ai_caption(
