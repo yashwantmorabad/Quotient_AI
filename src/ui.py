@@ -27,6 +27,8 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from pathlib import Path
+from tkinter import font
+from turtle import color
 
 import streamlit as st
 
@@ -83,31 +85,31 @@ THEMES = {
         "input_bg": "#ffffff",
     },
     "dark": {
-        "bg": "#0d0d0f",
-        "bg_glow": (
-            "radial-gradient(1100px 420px at 12% -8%, rgba(227,27,46,0.12), "
-            "transparent 60%), radial-gradient(900px 380px at 95% -12%, "
-            "rgba(226,188,130,0.06), transparent 55%)"
-        ),
-        "surface": "#141318",
-        "surface_hover": "#1c1a21",
-        "text": "#f5f4f6",
-        "muted": "#9d9da6",
-        "border": "#26242b",
-        "grid": "#1b1a20",
-        "shadow": "0 1px 2px rgba(0,0,0,0.55), 0 8px 24px rgba(0,0,0,0.40)",
-        "primary": PRIMARY_DARK,
-        "primary_dark": "#ff5763",
-        "accent": ACCENT_DARK,
-        "success": SUCCESS_DARK,
-        "warning": WARNING_DARK,
-        "danger": DANGER_DARK,
-        "success_bg": "rgba(52,211,153,0.12)",
-        "warning_bg": "rgba(251,191,36,0.12)",
-        "danger_bg": "rgba(255,87,99,0.12)",
-        "info_bg": "rgba(227,27,46,0.12)",
-        "input_bg": "#0f0e12",
-    },
+    "bg": "#0d0d0f",
+    "bg_glow": (
+        "radial-gradient(1100px 420px at 12% -8%, rgba(227,27,46,0.10), "
+        "transparent 60%), radial-gradient(900px 380px at 95% -12%, "
+        "rgba(226,188,130,0.05), transparent 55%)"
+    ),
+    "surface": "#17171d",
+    "surface_hover": "#24242d",
+    "text": "#e6e6eb",
+    "muted": "#a1a1aa",
+    "border": "#383842",
+    "grid": "#24242d",
+    "shadow": "0 1px 2px rgba(0,0,0,0.55), 0 8px 24px rgba(0,0,0,0.40)",
+    "primary": PRIMARY_DARK,
+    "primary_dark": "#ff5763",
+    "accent": ACCENT_DARK,
+    "success": SUCCESS_DARK,
+    "warning": WARNING_DARK,
+    "danger": DANGER_DARK,
+    "success_bg": "rgba(52,211,153,0.12)",
+    "warning_bg": "rgba(251,191,36,0.12)",
+    "danger_bg": "rgba(255,87,99,0.12)",
+    "info_bg": "rgba(227,27,46,0.12)",
+    "input_bg": "#24242d",
+},
 }
 
 GOOGLE_FONT_URL = (
@@ -175,13 +177,24 @@ def _css() -> str:
         --sc-info-bg: {t['info_bg']};
         --sc-input-bg: {t['input_bg']};
     }}
-    .stApp {{
-        font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto,
-        "Helvetica Neue", sans-serif;
-        color: var(--sc-text);
-        background: var(--sc-bg);
-        background-image: var(--sc-bg-glow);
-        background-attachment: fixed;
+    .stSelectbox* Remove Streamlit's white top header */
+    header[data-testid="stHeader"] {{
+       background: #0d0d0f !important;
+    }}
+
+    [data-testid="stDecoration"] {{
+        background: #0d0d0f !important;
+    }}
+
+    [data-testid="stToolbar"] {{
+        background: transparent !important;
+    }}
+
+    html, body {{
+        background: #0d0d0f !important;
+    }}
+    [data-testid="stDecoration"] {{
+        background: #0d0d0f !important;
     }}
     ::selection {{ background: var(--sc-primary); color: #ffffff; }}
 
@@ -191,11 +204,51 @@ def _css() -> str:
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
         letter-spacing: 0.01em; font-weight: 400;
     }}
-    input, textarea, select {{
-        color: var(--sc-text);
-        background: var(--sc-input-bg);
-        border: 1px solid var(--sc-border);
+
+    /* Text inputs and text areas */
+    input,
+    textarea,
+    select,
+    .stTextInput input,
+    .stTextArea textarea,
+    div[data-baseweb="input"] input,
+    div[data-baseweb="textarea"] textarea {{
+        color: #e6e6eb !important;
+        background-color: #24242d !important;
+        border: 1px solid #383842 !important;
+        caret-color: #f04452;
     }}
+
+    /* Input containers */
+    .stSelectbox [data-baseweb="select"] > div,
+    .stTextInput > div > div,
+    .stTextArea > div > div,
+    div[data-baseweb="textarea"] {{
+        background: #24242d !important;
+        border-color: #383842 !important;
+        border-radius: 10px !important;
+    }}
+
+    /* Dropdown text */
+    div[data-baseweb="select"] span {{
+        color: #e6e6eb !important;
+    }}
+
+    /* Placeholder */
+    input::placeholder,
+    textarea::placeholder {{
+        color: #a1a1aa !important;
+        opacity: 1;
+    }}
+
+    /* Focus */
+    .stTextInput input:focus,
+    .stTextArea textarea:focus,
+    div[data-baseweb="input"]:focus-within {{
+        border-color: #f04452 !important;
+        box-shadow: 0 0 0 1px #f04452 !important;
+    }}
+        
     .stSelectbox [data-baseweb="select"] > div,
     .stTextInput > div > div,
     .stTextArea > div > div {{
@@ -203,9 +256,20 @@ def _css() -> str:
         border-color: var(--sc-border) !important;
         border-radius: 10px !important;
     }}
-    h1 {{ font-size: 1.6rem; font-weight: 700; margin: 0 0 0.2rem 0; }}
-    h2 {{ font-size: 1.15rem; font-weight: 600; margin: 0.6rem 0 0.4rem 0; }}
-    h3 {{ font-size: 0.98rem; font-weight: 600; margin: 0.5rem 0 0.3rem 0; }}
+    /* Dropdown arrow section */
+    div[data-baseweb="select"] > div > div:last-child {{
+        background-color: #24242d !important;
+        border-left: 1px solid #383842 !important;
+    }}
+
+    div[data-baseweb="select"] svg {{
+        fill: #e6e6eb !important;
+        color: #e6e6eb !important;
+    }}
+
+    h1 {{ font-size: 1.6rem; font-weight: 400; margin: 0 0 0.2rem 0; }}
+    h2 {{ font-size: 1.15rem; font-weight: 400; margin: 0.6rem 0 0.4rem 0; }}
+    h3 {{ font-size: 0.98rem; font-weight: 400; margin: 0.5rem 0 0.3rem 0; }}
     p, .stMarkdown, .stCaption {{ color: var(--sc-text); }}
     .stCaption, caption {{ color: var(--sc-muted); font-size: 0.8rem; }}
     .stMarkdown p, .stText {{ font-size: 0.92rem; line-height: 1.5; }}
@@ -227,7 +291,7 @@ def _css() -> str:
         box-shadow: var(--sc-shadow);
     }}
     [data-testid="stMetricValue"] > div {{
-        font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
+        font-family: "Manrope", sans-serif;
     }}
     hr, [data-testid="stDivider"] {{ margin: 0.55rem 0 !important; }}
     [data-testid="stExpander"] {{
@@ -254,7 +318,7 @@ def _css() -> str:
     [data-testid="stSidebar"] a {{
         border-radius: 10px;
         padding: 7px 10px;
-        font-weight: 600;
+        font-weight: 400;
         color: var(--sc-text);
         border: 1px solid transparent;
         transition: background 0.15s ease, border-color 0.15s ease;
@@ -274,11 +338,11 @@ def _css() -> str:
         width: 38px; height: 38px; border-radius: 12px; flex: none;
         display: flex; align-items: center; justify-content: center;
         background: linear-gradient(135deg, #e31b2e, #b8833f);
-        color: #ffffff; font-family: "Anton", "Arial Narrow", sans-serif;
+        color: #ffffff; font-family: "Manrope", sans-serif;
         font-size: 1.05rem; font-weight: 400;
         box-shadow: 0 2px 10px rgba(227,27,46,0.35);
     }}
-    .sc-user-name {{ font-weight: 700; font-size: 0.92rem; line-height: 1.2; }}
+    .sc-user-name {{ font-weight: 400; font-size: 0.92rem; line-height: 1.2; }}
     .sc-user-meta {{ font-size: 0.72rem; color: var(--sc-muted); margin-top: 2px; }}
 
     /* Alerts: glassy, rounded */
@@ -290,7 +354,7 @@ def _css() -> str:
     /* Buttons */
     .stButton > button, [data-testid="stFormSubmitButton"] > button {{
         border-radius: 10px;
-        font-weight: 600;
+        font-weight: 400;
         border: 1px solid var(--sc-border);
         background: var(--sc-surface);
         color: var(--sc-text);
@@ -329,7 +393,7 @@ def _css() -> str:
     }}
     .sc-logo-word {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-weight: 700; font-size: 1.02rem; letter-spacing: -0.02em;
+        font-weight: 400; font-size: 1.02rem; letter-spacing: -0.02em;
         color: var(--sc-text);
     }}
     .sc-logo-word em {{
@@ -363,7 +427,7 @@ def _css() -> str:
     }}
     .sc-page-title {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+        font-size: 1.5rem; font-weight: 400; letter-spacing: -0.02em;
         background: linear-gradient(120deg, var(--sc-text) 60%, var(--sc-primary));
         -webkit-background-clip: text;
         background-clip: text;
@@ -385,7 +449,7 @@ def _css() -> str:
     }}
     .sc-hero-title {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-size: 2.3rem; font-weight: 800; line-height: 1.08;
+        font-size: 2.3rem; font-weight: 400; line-height: 1.08;
         margin: 0 0 8px 0;
         background: linear-gradient(120deg, var(--sc-text) 45%, var(--sc-primary) 80%);
         -webkit-background-clip: text;
@@ -397,7 +461,7 @@ def _css() -> str:
     /* ---------- Split hero ("Dot."-style login) ---------- */
     .sc-hero-title-xl {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 800; line-height: 1.06;
+        font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 400; line-height: 1.06;
         margin: 10px 0 12px 0; letter-spacing: -0.02em;
     }}
     .sc-hero-grad {{
@@ -445,7 +509,7 @@ def _css() -> str:
         display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
         margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--sc-border);
     }}
-    .sc-visual-title {{ font-family: "Manrope", system-ui, sans-serif; font-weight: 700; font-size: 0.95rem; }}
+    .sc-visual-title {{ font-family: "Manrope", system-ui, sans-serif; font-weight: 400; font-size: 0.95rem; }}
     .sc-visual-sub {{ color: var(--sc-muted); font-size: 0.75rem; margin-top: 2px; }}
     .sc-visual-dots {{ color: var(--sc-primary); letter-spacing: 5px; font-size: 0.78rem; }}
 
@@ -473,13 +537,13 @@ def _css() -> str:
     }}
     .sc-kpi:hover {{ border-color: var(--sc-primary); transform: translateY(-1px); }}
     .sc-kpi-label {{
-        font-size: 0.66rem; font-weight: 700; color: var(--sc-muted);
+        font-size: 0.66rem; font-weight: 400; color: var(--sc-muted);
         text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 5px 0;
         white-space: nowrap;
     }}
     .sc-kpi-value {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-size: 1.65rem; font-weight: 700; color: var(--sc-text); margin: 0;
+        font-size: 1.65rem; font-weight: 400; color: var(--sc-text); margin: 0;
         letter-spacing: -0.02em;
     }}
     .sc-kpi-delta {{ font-size: 0.8rem; font-weight: 600; margin-top: 3px; }}
@@ -508,7 +572,7 @@ def _css() -> str:
     }}
     .sc-section-title {{
         font-family: "Anton", "Arial Narrow", "Manrope", sans-serif;
-        font-size: 0.95rem; font-weight: 600; color: var(--sc-text); margin: 0;
+        font-size: 0.95rem; font-weight: 400; color: var(--sc-text); margin: 0;
     }}
     .sc-section-sub {{
         font-size: 0.78rem; color: var(--sc-muted); margin: 0;
@@ -532,7 +596,7 @@ def _css() -> str:
         padding: 1px 9px;
         border-radius: 999px;
         font-size: 0.72rem;
-        font-weight: 700;
+        font-weight: 400;
         letter-spacing: 0.02em;
         border: 1px solid;
         line-height: 1.5;
@@ -703,6 +767,104 @@ def _css() -> str:
         .sc-table {{ font-size: 0.78rem; }}
         .sc-table th, .sc-table td {{ padding: 6px 8px; }}
         .sc-kpi-value {{ font-size: 1.4rem; }}
+    }}
+    
+    header[data-testid="stHeader"],
+    [data-testid="stDecoration"] {{
+        background: #0d0d0f !important;
+    }}
+
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    .stApp {{
+        background-color: #0d0d0f !important;
+    }}
+
+    .stApp,
+    .stApp p,
+    .stApp span,
+    .stApp label,
+    .stApp div,
+    .stApp button {{
+        font-family: "Manrope", sans-serif;
+    }}
+
+    .stApp h1,
+    .stApp h2,
+    .stApp h3,
+    .stApp h4,
+    .stApp h5,
+    .stApp h6 {{
+        font-family: "Manrope", sans-serif !important;
+        font-weight: 400 !important;
+    }}
+
+    .sc-hero-title-xl,
+    .sc-hero-title {{
+        font-family: "Manrope", sans-serif !important;
+        font-weight: 400 !important;
+    }}
+
+    .sc-page-title,
+    .sc-section-title {{
+        font-weight: 400 !important;
+    }}
+
+    .stButton button,
+    [data-testid="stFormSubmitButton"] button {{
+    font-weight: 400 !important;
+    }}
+
+    .sc-logo-word,
+    .sc-badge,
+    .sc-kpi-label {{
+        font-weight: 400 !important;
+    }}
+
+    /* ===== DARK INPUT COMPONENTS ===== */
+
+    /* Text inputs and text areas */
+    .stTextInput input,
+    .stTextArea textarea,
+    div[data-baseweb="input"] input,
+    div[data-baseweb="textarea"] textarea {{
+        background-color: #24242D !important;
+        color: #E6E6EB !important;
+        border: 1px solid #383842 !important;
+        border-radius: 9px !important;
+    }}
+
+    /* Dropdowns */
+div[data-baseweb="select"] > div {{
+        background-color: #24242D !important;
+        color: #E6E6EB !important;
+        border-color: #383842 !important;
+    }}
+
+    /* Dropdown text */
+    div[data-baseweb="select"] span {{
+        color: #E6E6EB !important;
+    }}
+
+    /* Dropdown menu */
+    div[data-baseweb="popover"],
+    div[role="listbox"] {{
+        background-color: #24242D !important;
+        color: #E6E6EB !important;
+    }}
+
+    /* Placeholder text */
+    .stTextInput input::placeholder,
+    .stTextArea textarea::placeholder {{
+        color: #92929E !important;
+        opacity: 1;
+    }}
+
+    /* Focus effect */
+    .stTextInput input:focus,
+    .stTextArea textarea:focus {{
+        border-color: #F04452 !important;
+        box-shadow: 0 0 0 1px #F04452 !important;
     }}
     </style>
     """
