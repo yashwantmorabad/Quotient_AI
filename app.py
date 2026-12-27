@@ -29,11 +29,11 @@ from src.app_state import (
     render_sidebar_metrics,
 )
 from src.auth import logout, require_login
-from src.ui import ROLE_LABELS, inject_css
+from src.ui import ROLE_LABELS, inject_css, logo_html
 
 st.set_page_config(
     page_title="SalesCopilot AI",
-    page_icon="🤖",
+    page_icon="assets/logo.png",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -115,12 +115,9 @@ def load_page_specs() -> list[PageSpec]:
 
 
 def render_sidebar_header(user: dict[str, str], metrics: dict) -> None:
-    """Branded sidebar header: app mark, signed-in user/role, Log out, theme."""
+    """Branded sidebar header: logo mark, signed-in user/role, Log out, theme."""
     st.sidebar.markdown(
-        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
-        '<span style="font-size:1.6rem">🤖</span>'
-        '<span style="font-weight:700;letter-spacing:-0.02em">SalesCopilot AI</span>'
-        "</div>",
+        logo_html(mark="S", name="SalesCopilot <em>AI</em>", sub=None),
         unsafe_allow_html=True,
     )
     st.sidebar.markdown(f"**{user['username']}**")
@@ -131,7 +128,7 @@ def render_sidebar_header(user: dict[str, str], metrics: dict) -> None:
     )
     st.sidebar.divider()
     st.sidebar.selectbox(
-        "Theme", ["Light", "Dark"], key="sc_theme", help="Light or dark mode."
+        "Theme", ["Dark", "Light"], key="sc_theme", help="Dark or light mode."
     )
     st.sidebar.divider()
     st.sidebar.header("Model metrics (hold-out)")
@@ -144,6 +141,13 @@ def render_sidebar_header(user: dict[str, str], metrics: dict) -> None:
 
 user = require_login()  # any signed-in role may open the app
 if user is None:
+    # Hide the auto page-list sidebar on the login screen; it reappears once
+    # signed in, when st.navigation renders the role-based menu instead.
+    st.markdown(
+        '<style>[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"]'
+        " {display: none !important;}</style>",
+        unsafe_allow_html=True,
+    )
     # Login screen already rendered by require_login(); nothing else to show.
     st.stop()
 

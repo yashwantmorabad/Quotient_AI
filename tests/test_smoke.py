@@ -112,13 +112,13 @@ def test_llm_success_and_cache(monkeypatch):
 
 def test_llm_failure_returns_none_after_retries(monkeypatch):
     import httpx
-    from groq import APIStatusError
+    from openai import APIStatusError
 
     class FakeCompletions:
         def create(self, **kwargs):
             raise APIStatusError(
                 "rate limited",
-                response=Response(429, request=Request("POST", "https://api.groq.com/x")),
+                response=Response(429, request=Request("POST", "https://integrate.api.nvidia.com/v1/chat/completions")),
                 body=None,
             )
 

@@ -333,3 +333,33 @@ DOM hacks.
   rendered strings are app-controlled (no user-generated HTML).
 - ⚠️ `st.components.v1.html` used for the theme script (deprecation warning in
   Streamlit 1.65; migrates to `st.iframe` when needed).
+
+## ADR-16: LLM provider — NVIDIA NIM (Nemotron) only
+
+**Context:** The owner has an NVIDIA API key and wants to use the Nemotron model
+(`nvidia/nemotron-3.5-super-vl-120b-a12b`) for all copilot pages. Groq was the
+original provider but is no longer used.
+
+**Decision:** `src/llm.py` talks exclusively to NVIDIA NIM via the OpenAI-compatible
+client pointed at `https://integrate.api.nvidia.com/v1`. The API key
+(`NVIDIA_API_KEY`) and default model id (`DEFAULT_NVIDIA_MODEL`) live once in
+`src/config.py`, overridable via `NVIDIA_MODEL`. All behavior (retry ≥2 on
+429/5xx/timeout, response cache, latency/outcome logging, offline sample
+fallback, "AI-generated (demo)" label) is implemented for NVIDIA.
+
+**Alternatives:**
+- Groq — rejected: owner wants to use their NVIDIA key and Nemotron.
+- Pluggable provider (Groq or NVIDIA) — rejected: adds complexity for no benefit
+  since only NVIDIA is used.
+- Hardcode the model id or key — rejected: violates the no-hardcoded-secrets rule.
+
+**Consequences:**
+- ✅ Owner sets `NVIDIA_API_KEY` in `.env` (local) or Streamlit Secrets (cloud)
+  and the copilot pages call Nemotron live.
+- ✅ No keys or model names hardcoded anywhere; model id defined once in
+  `config.py`.
+- ✅ All four copilot pages (7–10) and the chatbot work with NVIDIA.
+- ⚠️ `openai` Python package is required (needed for NVIDIA's OpenAI-compatible
+  endpoint); `groq` removed from `requirements.txt`.
+- ⚠️ Without `NVIDIA_API_KEY`, copilot pages show the offline sample instead of
+  crashing.

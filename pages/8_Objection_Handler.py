@@ -39,19 +39,25 @@ DEFAULT_OBJECTIONS = [
     "Send me some information and I'll get back to you.",
 ]
 
-with section_card("Objection", icon="💬"):
-    objection = st.selectbox("Choose an objection", DEFAULT_OBJECTIONS, index=0)
-    custom_objection = st.text_input("…or type your own", value="")
-    if custom_objection.strip():
-        objection = custom_objection.strip()
+draft = None
+input_col, output_col = st.columns([1, 2], gap="medium")
 
-    cid = st.selectbox(
-        "Customer context (optional)",
-        ["(none)"] + customers["customer_id"].tolist(),
-        index=0,
-    )
+with input_col:
+    with section_card("Objection", icon="💬"):
+        objection = st.selectbox("Choose an objection", DEFAULT_OBJECTIONS, index=0)
+        custom_objection = st.text_input("…or type your own", value="")
+        if custom_objection.strip():
+            objection = custom_objection.strip()
 
-    if st.button("Get response", type="primary"):
+        cid = st.selectbox(
+            "Customer context (optional)",
+            ["(none)"] + customers["customer_id"].tolist(),
+            index=0,
+        )
+
+        get_response = st.button("Get response", type="primary", use_container_width=True)
+
+    if get_response:
         context = ""
         if cid != "(none)":
             row = customers.set_index("customer_id").loc[cid]
@@ -69,7 +75,7 @@ with section_card("Objection", icon="💬"):
         )
         user_prompt = f'Objection: "{objection}"{context}'
         if not available():
-            st.warning("GROQ_API_KEY is not configured — showing an offline sample.")
+            st.warning("NVIDIA_API_KEY is not configured — showing an offline sample.")
             draft = offline_sample("objection")
         else:
             with st.spinner("Thinking with Groq…"):
@@ -77,7 +83,13 @@ with section_card("Objection", icon="💬"):
             if draft is None:
                 st.warning("Groq request failed — showing an offline sample.")
                 draft = offline_sample("objection")
-        st.text_area("Suggested response (editable)", draft, height=300)
-        ai_caption("Not a real sales conversation.")
+
+with output_col:
+    with section_card("Suggested response", icon="✨"):
+        if draft is None:
+            st.info("Pick an objection and hit **Get response** — the framework appears here.")
+        else:
+            st.text_area("Suggested response (editable)", draft, height=200)
+            ai_caption("Not a real sales conversation.")
 
 footer()

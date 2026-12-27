@@ -27,6 +27,8 @@ from collections.abc import Callable
 import bcrypt
 import streamlit as st
 
+from src.ui import login_visual_html, logo_html
+
 logger = logging.getLogger(__name__)
 
 ROLE_REP = "rep"
@@ -272,80 +274,109 @@ def _error_banner() -> None:
 
 
 def render_login_page(message: str | None = None, inline: bool = False) -> None:
-    """Render the branded login screen.
+    """Render the branded login screen — a "Dot."-style split landing page.
 
-    Used both as the app's first screen (``inline=False``) and inside any page
-    opened directly by URL while unauthenticated (``inline=True``). Never reveals
-    whether a username exists.
+    Left: logo, one-line pitch and the sign-in card (form + demo persona
+    buttons). Right: a circular-cropped visual with floating stat chips. The
+    whole screen is vertically centred so it reads as a landing page, not a
+    form. Used both as the app's first screen (``inline=False``) and inside
+    any page opened directly by URL while unauthenticated (``inline=True``).
+    Never reveals whether a username exists.
     """
     if message:
         st.error(message, icon="🚫")
     _error_banner()
 
-    if not inline:
+    # Vertically centre the whole split layout (login screen only).
+    # Auto margins (not justify-content) are used because they never make
+    # content unreachable above the scroll origin when the page is taller
+    # than the viewport (phones).
+    st.markdown(
+        "<style>"
+        "[data-testid='stMainBlockContainer']{min-height:calc(100vh - 5.6rem);"
+        "display:flex;flex-direction:column;}"
+        "[data-testid='stMainBlockContainer']>*{width:100%;"
+        "margin-top:auto;margin-bottom:auto;}"
+        "</style>",
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.05, 0.95], gap="large", vertical_alignment="center")
+
+    # ---- Left: brand + pitch + sign-in --------------------------------- #
+    with left:
         st.markdown(
-            '<div class="sc-hero">'
-            '<div class="sc-hero-kick">SalesCopilot AI · access gate</div>'
-            '<h1 class="sc-hero-title">Sign in</h1>'
-            '<p class="sc-hero-sub">AI sales copilot demo — leads, churn, forecast '
-            "and copilot pages for two personas: Sam (rep) and Maya (manager).</p>"
-            "</div>",
+            logo_html(
+                name='SalesCopilot <em>AI</em><span class="sc-dot-cream">.</span>',
+                sub="AI co-pilot for sales",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            '<div class="sc-hero" style="margin-top:16px">'
+            '<div class="sc-hero-kick">Sales dashboard · demo</div>'
+            '<h1 class="sc-hero-title-xl">The easiest way to run '
+            '<span class="sc-hero-grad">your sales day</span>.</h1>'
+            '<p class="sc-hero-sub-xl">Lead scores, churn risk, revenue forecasts '
+            "and an AI copilot — one calm dashboard for reps and managers. "
+            "Synthetic demo data, instant access.</p>"
+            '<div class="sc-hero-hint"><span class="sc-dot"></span>'
+            "Sign in below, or jump in with a demo persona</div></div>",
             unsafe_allow_html=True,
         )
 
-    st.markdown('<div class="sc-login-card">', unsafe_allow_html=True)
+        st.markdown('<div class="sc-login-card">', unsafe_allow_html=True)
+        with st.form("sc_login_form", clear_on_submit=False):
+            st.text_input("Username", key="sc_login_username", placeholder="e.g. sam")
+            st.text_input(
+                "Password",
+                key="sc_login_password",
+                type="password",
+                placeholder="••••••••",
+            )
+            st.form_submit_button("Sign in", type="primary", on_click=_on_sign_in)
 
-    st.subheader("Sign in with your account" if inline else "Welcome back")
-    st.caption("Demo-grade access gate — passwords are stored as bcrypt hashes only.")
+        if not configured_users():
+            st.info(
+                "No real credentials are configured on this deployment — use the "
+                "demo buttons below to try the app without signing in.",
+                icon="👤",
+            )
 
-    with st.form("sc_login_form", clear_on_submit=False):
-        st.text_input("Username", key="sc_login_username", placeholder="e.g. sam")
-        st.text_input(
-            "Password",
-            key="sc_login_password",
-            type="password",
-            placeholder="••••••••",
+        st.markdown('<div class="sc-demo-buttons">', unsafe_allow_html=True)
+        c1, c2 = st.columns(2)
+        with c1:
+            st.button(
+                "Demo Rep (Sam)",
+                key="sc_demo_rep",
+                on_click=_on_demo,
+                args=(ROLE_REP,),
+                use_container_width=True,
+                type="secondary",
+                help="One-click access for the sales-rep persona.",
+            )
+        with c2:
+            st.button(
+                "Demo Manager (Maya)",
+                key="sc_demo_mgr",
+                on_click=_on_demo,
+                args=(ROLE_MANAGER,),
+                use_container_width=True,
+                type="secondary",
+                help="One-click access for the sales-manager persona.",
+            )
+        st.markdown("</div>", unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)  # close sc-login-card
+
+        st.caption(
+            "Demo accounts: **sam** (rep) / **maya** (manager). Every customer, "
+            "score and prediction is synthetic — illustrative, not real "
+            "business data. See the README for credential setup."
         )
-        st.form_submit_button("Sign in", type="primary", on_click=_on_sign_in)
 
-    has_credentials = bool(configured_users())
-    if not has_credentials:
-        st.info(
-            "No real credentials are configured on this deployment — use the demo "
-            "buttons below to try the app without signing in."
-        )
-
-    st.markdown('<div class="sc-demo-buttons">', unsafe_allow_html=True)
-    c1, c2 = st.columns(2)
-    with c1:
-        st.button(
-            "Continue as demo Rep (Sam)",
-            key="sc_demo_rep",
-            on_click=_on_demo,
-            args=(ROLE_REP,),
-            use_container_width=True,
-            type="secondary",
-            help="One-click access for the sales-rep persona.",
-        )
-    with c2:
-        st.button(
-            "Continue as demo Manager (Maya)",
-            key="sc_demo_mgr",
-            on_click=_on_demo,
-            args=(ROLE_MANAGER,),
-            use_container_width=True,
-            type="secondary",
-            help="One-click access for the sales-manager persona.",
-        )
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown("</div>", unsafe_allow_html=True)  # close sc-login-card
-
-    st.caption(
-        "Demo accounts: **sam** (rep) / **maya** (manager). Every customer, score "
-        "and prediction is synthetic, trained on public proxy datasets — "
-        "illustrative, not real business data. See the README for credential setup."
-    )
+    # ---- Right: circular visual with floating stat chips ---------------- #
+    with right:
+        st.markdown(login_visual_html(), unsafe_allow_html=True)
 
 
 def _render_access_denied(user: dict[str, str], roles: tuple[str, ...]) -> None:

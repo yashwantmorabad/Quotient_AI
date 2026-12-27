@@ -28,11 +28,15 @@ CUSTOMERS_CSV = ROOT / "salescopilot_customers.csv"
 # Intermediate synthetic table (written by 03, read by 04; gitignored).
 SYNTHETIC_CUSTOMERS = PROCESSED_DIR / "synthetic_customers.csv"
 
-# Default Groq model id. Override with the GROQ_MODEL env var.
-# Verified against Groq docs (console.groq.com/docs/models) on 2026-12-26:
-# llama-3.3-70b-versatile is deprecated (shutdown 2026-08-16); use a current
-# production model such as openai/gpt-oss-20b.
-DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+# Default NVIDIA Nemotron model id. Override with the NVIDIA_MODEL env var.
+DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+
+# NVIDIA API base (OpenAI-compatible endpoint).
+NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
+
+# LLM provider: NVIDIA NIM (single provider). src/llm.py is the only module
+# that talks to the LLM.
+NVIDIA_API_KEY_ENV = "NVIDIA_API_KEY"
 
 # Churn risk band thresholds on churn_prob (0-1).
 CHURN_LOW = 0.33
