@@ -132,7 +132,6 @@ def render_sidebar_metrics(metrics: dict) -> None:
     Args:
         metrics: ``models/metrics.json`` contents.
     """
-    st.sidebar.header("Model metrics (hold-out)")
     for t in metrics.get("tasks", []):
         st.sidebar.metric(
             f"{t['task']} ROC-AUC",
